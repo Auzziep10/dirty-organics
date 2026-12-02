@@ -156,9 +156,6 @@ const SITE_IMAGE_SLOTS: Array<{
   section: string;
 }> = [
   { key: "heroStudio", label: "Hero Concrete Studio", section: "01 · Hero" },
-  { key: "detailCollar", label: "Detail 1 — Macro Collar", section: "02 · Detail Strip" },
-  { key: "detailModelFemale", label: "Detail 2 — Studio Portrait", section: "02 · Detail Strip" },
-  { key: "detailModelMale", label: "Detail 3 — Back Drape", section: "02 · Detail Strip" },
   { key: "cottonFieldBw", label: "B&W Cotton Bales & Truck", section: "03 · Origin" },
   { key: "mineralDyes", label: "5 Mineral Pigment Piles", section: "04 · Pigments" },
   { key: "atelierReverse", label: "Deconstructed Atelier Flat-Lay", section: "05 · Construction" },
@@ -288,13 +285,77 @@ export function AdminDashboard() {
           v.id === variantId ? { ...v, image: url } : v
         ),
       }));
-      showToast("ok", "Colorway image uploaded. Click Save Changes to publish.");
+      showToast("ok", "Colorway mockup uploaded. Click Save Changes to publish.");
     } catch (err) {
       showToast(
         "err",
         err instanceof Error
           ? `Upload failed: ${err.message}`
-          : "Upload failed — check Firebase Storage permissions or sign in."
+          : "Upload failed — check Firebase Storage permissions."
+      );
+    } finally {
+      setUploadingSlot(null);
+    }
+  };
+
+  const handleUploadVariantSwatchImage = async (variantId: string, file: File) => {
+    const slotId = `variant-${variantId}-swatch`;
+    setUploadingSlot(slotId);
+    try {
+      const url = await uploadStoreImage(file, slotId);
+      updateProductDraft((prev) => ({
+        ...prev,
+        variants: prev.variants.map((v) =>
+          v.id === variantId ? { ...v, swatchImage: url } : v
+        ),
+      }));
+      showToast("ok", "Swatch texture uploaded. Click Save Changes to publish.");
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error
+          ? `Upload failed: ${err.message}`
+          : "Upload failed — check Firebase Storage permissions."
+      );
+    } finally {
+      setUploadingSlot(null);
+    }
+  };
+
+  const handleUploadVariantDetailImage = async (
+    variantId: string,
+    detailIndex: 0 | 1 | 2,
+    file: File
+  ) => {
+    const slotId = `variant-${variantId}-detail-${detailIndex}`;
+    setUploadingSlot(slotId);
+    try {
+      const url = await uploadStoreImage(file, slotId);
+      updateProductDraft((prev) => ({
+        ...prev,
+        variants: prev.variants.map((v) => {
+          if (v.id !== variantId) return v;
+          const nextDetails: [string, string, string] = [
+            ...(v.detailImages ?? [
+              prev.siteImages.detailCollar,
+              prev.siteImages.detailModelFemale,
+              prev.siteImages.detailModelMale,
+            ]),
+          ] as [string, string, string];
+          nextDetails[detailIndex] = url;
+          return { ...v, detailImages: nextDetails };
+        }),
+      }));
+      showToast(
+        "ok",
+        `Secondary photo #${detailIndex + 1} uploaded. Click Save Changes to publish.`
+      );
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error
+          ? `Upload failed: ${err.message}`
+          : "Upload failed — check Firebase Storage permissions."
       );
     } finally {
       setUploadingSlot(null);
@@ -946,40 +1007,201 @@ export function AdminDashboard() {
                         </div>
                       </div>
 
-                      {/* Image Upload / URL Override */}
-                      <div className="mt-4 flex items-center gap-2 border-t border-neutral-200 pt-4">
-                        <input
-                          type="text"
-                          value={variant.image}
-                          onChange={(e) =>
-                            updateProductDraft((p) => ({
-                              ...p,
-                              variants: p.variants.map((v) =>
-                                v.id === variant.id ? { ...v, image: e.target.value } : v
-                              ),
-                            }))
-                          }
-                          placeholder="Image URL or /images/..."
-                          className="min-w-0 flex-1 border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-700 outline-none focus:border-black focus:bg-white"
-                        />
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase transition hover:border-black hover:bg-neutral-50">
-                          {isUploading ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Upload className="h-3.5 w-3.5" />
-                          )}
-                          Upload
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleUploadVariantImage(variant.id, file);
-                              e.target.value = "";
-                            }}
-                          />
+                      {/* Swatch Texture Image & Ring Color */}
+                      <div className="mt-4 border-t border-neutral-200 pt-4">
+                        <label className="block text-[9px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                          Circular Swatch Texture &amp; Ring Color
                         </label>
+                        <div className="mt-2 flex items-center gap-2.5">
+                          <span
+                            className="h-9 w-9 shrink-0 overflow-hidden rounded-full"
+                            style={{
+                              border: `3px solid ${variant.ringColor || variant.hex}`,
+                            }}
+                          >
+                            <img
+                              src={variant.swatchImage}
+                              alt={`${variant.label} swatch`}
+                              className="h-full w-full object-cover"
+                            />
+                          </span>
+                          <input
+                            type="color"
+                            title="Swatch ring color"
+                            value={variant.ringColor || variant.hex}
+                            onChange={(e) =>
+                              updateProductDraft((p) => ({
+                                ...p,
+                                variants: p.variants.map((v) =>
+                                  v.id === variant.id
+                                    ? { ...v, ringColor: e.target.value }
+                                    : v
+                                ),
+                              }))
+                            }
+                            className="h-8 w-8 shrink-0 cursor-pointer border border-neutral-300 bg-white p-0.5"
+                          />
+                          <input
+                            type="text"
+                            value={variant.swatchImage}
+                            onChange={(e) =>
+                              updateProductDraft((p) => ({
+                                ...p,
+                                variants: p.variants.map((v) =>
+                                  v.id === variant.id
+                                    ? { ...v, swatchImage: e.target.value }
+                                    : v
+                                ),
+                              }))
+                            }
+                            placeholder="Swatch image URL or /images/..."
+                            className="min-w-0 flex-1 border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-700 outline-none focus:border-black focus:bg-white"
+                          />
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase transition hover:border-black hover:bg-neutral-50">
+                            {uploadingSlot === `variant-${variant.id}-swatch` ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="h-3.5 w-3.5" />
+                            )}
+                            Upload
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file)
+                                  handleUploadVariantSwatchImage(variant.id, file);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Main Mockup Upload / URL Override */}
+                      <div className="mt-4 border-t border-neutral-200 pt-4">
+                        <label className="block text-[9px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                          Main Product Mockup
+                        </label>
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={variant.image}
+                            onChange={(e) =>
+                              updateProductDraft((p) => ({
+                                ...p,
+                                variants: p.variants.map((v) =>
+                                  v.id === variant.id
+                                    ? { ...v, image: e.target.value }
+                                    : v
+                                ),
+                              }))
+                            }
+                            placeholder="Main mockup URL or /images/..."
+                            className="min-w-0 flex-1 border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-700 outline-none focus:border-black focus:bg-white"
+                          />
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase transition hover:border-black hover:bg-neutral-50">
+                            {isUploading ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="h-3.5 w-3.5" />
+                            )}
+                            Upload
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleUploadVariantImage(variant.id, file);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* 3 Secondary Detail Photos right below */}
+                      <div className="mt-4 border-t border-neutral-200 pt-4">
+                        <p className="text-[9px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                          3 Secondary Gallery Photos (Shown Below Mockup)
+                        </p>
+                        <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+                          {([0, 1, 2] as const).map((idx) => {
+                            const detailSrc =
+                              variant.detailImages?.[idx] ??
+                              (idx === 0
+                                ? product.siteImages.detailCollar
+                                : idx === 1
+                                ? product.siteImages.detailModelFemale
+                                : product.siteImages.detailModelMale);
+                            const detailSlotKey = `variant-${variant.id}-detail-${idx}`;
+                            const isDetailUploading = uploadingSlot === detailSlotKey;
+
+                            return (
+                              <div
+                                key={idx}
+                                className="flex flex-col border border-neutral-200 bg-[#fafafa] p-1.5"
+                              >
+                                <div className="aspect-[3/4] w-full overflow-hidden bg-neutral-100">
+                                  <img
+                                    src={detailSrc}
+                                    alt={`${variant.label} secondary ${idx + 1}`}
+                                    className="h-full w-full object-cover"
+                                  />
+                                </div>
+                                <input
+                                  type="text"
+                                  value={detailSrc}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    updateProductDraft((p) => ({
+                                      ...p,
+                                      variants: p.variants.map((v) => {
+                                        if (v.id !== variant.id) return v;
+                                        const nextDetails: [string, string, string] = [
+                                          ...(v.detailImages ?? [
+                                            p.siteImages.detailCollar,
+                                            p.siteImages.detailModelFemale,
+                                            p.siteImages.detailModelMale,
+                                          ]),
+                                        ] as [string, string, string];
+                                        nextDetails[idx] = val;
+                                        return { ...v, detailImages: nextDetails };
+                                      }),
+                                    }));
+                                  }}
+                                  placeholder={`Photo ${idx + 1} URL`}
+                                  className="mt-1.5 w-full border border-neutral-200 bg-white px-1.5 py-1 text-[9.5px] text-neutral-600 outline-none focus:border-black"
+                                />
+                                <label className="mt-1.5 flex w-full cursor-pointer items-center justify-center gap-1 border border-neutral-300 bg-white py-1 text-[9px] font-semibold tracking-[0.1em] text-black uppercase transition hover:border-black">
+                                  {isDetailUploading ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                  ) : (
+                                    <Upload className="h-3 w-3" />
+                                  )}
+                                  Photo {idx + 1}
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file)
+                                        handleUploadVariantDetailImage(
+                                          variant.id,
+                                          idx,
+                                          file
+                                        );
+                                      e.target.value = "";
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   );

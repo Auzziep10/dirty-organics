@@ -410,31 +410,25 @@ export function Storefront() {
           </div>
 
           {/* =================================================================
-              3. 3-COLUMN PRODUCT DETAIL GALLERY + LIVE EDITION COUNTER
+              3. 3-COLUMN PRODUCT DETAIL GALLERY (PER-COLORWAY) + EDITION COUNTER
           ================================================================= */}
           <div className="mx-auto mt-12 max-w-[1220px]">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <div className="aspect-[3/4] overflow-hidden bg-[#eaeaea]">
-                <img
-                  src={product.siteImages.detailCollar}
-                  alt="Macro reverse-knit French terry collar and matte woven neck label"
-                  className="h-full w-full object-cover transition duration-500 hover:scale-[1.02]"
-                />
-              </div>
-              <div className="aspect-[3/4] overflow-hidden bg-[#eaeaea]">
-                <img
-                  src={product.siteImages.detailModelFemale}
-                  alt="Studio portrait wearing The Inside Crew"
-                  className="h-full w-full object-cover transition duration-500 hover:scale-[1.02]"
-                />
-              </div>
-              <div className="aspect-[3/4] overflow-hidden bg-[#eaeaea]">
-                <img
-                  src={product.siteImages.detailModelMale}
-                  alt="Back view studio drape of The Inside Crew"
-                  className="h-full w-full object-cover transition duration-500 hover:scale-[1.02]"
-                />
-              </div>
+              {(
+                activeVariant.detailImages ?? [
+                  product.siteImages.detailCollar,
+                  product.siteImages.detailModelFemale,
+                  product.siteImages.detailModelMale,
+                ]
+              ).map((imgSrc, idx) => (
+                <div key={idx} className="aspect-[3/4] overflow-hidden bg-[#eaeaea]">
+                  <img
+                    src={imgSrc}
+                    alt={`${product.name} in ${activeVariant.name} — detail ${idx + 1}`}
+                    className="h-full w-full object-cover transition duration-500 hover:scale-[1.02]"
+                  />
+                </div>
+              ))}
             </div>
 
             {/* Centered Edition Counter (reflects selected colorway quantity) */}

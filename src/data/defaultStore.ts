@@ -119,6 +119,11 @@ export const DEFAULT_PRODUCT: Product = {
       swatchGradient:
         "radial-gradient(circle at 35% 35%, #5D5F62 0%, #3C3E41 55%, #26282A 100%)",
       image: "/images/crew-ash.jpg",
+      detailImages: [
+        "/images/detail-collar.jpg",
+        "/images/detail-model-female.jpg",
+        "/images/detail-model-male.jpg",
+      ],
       totalQuantity: 200,
       soldCount: 43, // Next buyer receives 44 of 200
     },
@@ -132,6 +137,11 @@ export const DEFAULT_PRODUCT: Product = {
       swatchGradient:
         "radial-gradient(circle at 35% 35%, #F2E7D5 0%, #DFCEB4 55%, #C9B596 100%)",
       image: "/images/crew-sand.jpg",
+      detailImages: [
+        "/images/detail-collar.jpg",
+        "/images/detail-model-female.jpg",
+        "/images/detail-model-male.jpg",
+      ],
       totalQuantity: 200,
       soldCount: 18, // Next buyer receives 19 of 200
     },
@@ -145,6 +155,11 @@ export const DEFAULT_PRODUCT: Product = {
       swatchGradient:
         "radial-gradient(circle at 35% 35%, #758D9E 0%, #556C7D 55%, #3C4F5E 100%)",
       image: "/images/crew-slate.jpg",
+      detailImages: [
+        "/images/detail-collar.jpg",
+        "/images/detail-model-female.jpg",
+        "/images/detail-model-male.jpg",
+      ],
       totalQuantity: 200,
       soldCount: 27, // Next buyer receives 28 of 200
     },
@@ -158,6 +173,11 @@ export const DEFAULT_PRODUCT: Product = {
       swatchGradient:
         "radial-gradient(circle at 35% 35%, #ECEAE5 0%, #D4D2CC 55%, #BCB9B2 100%)",
       image: "/images/crew-stone.jpg",
+      detailImages: [
+        "/images/detail-collar.jpg",
+        "/images/detail-model-female.jpg",
+        "/images/detail-model-male.jpg",
+      ],
       totalQuantity: 200,
       soldCount: 11, // Next buyer receives 12 of 200
     },

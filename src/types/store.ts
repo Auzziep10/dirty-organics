@@ -9,6 +9,7 @@ export interface ColorVariant {
   swatchImage: string;
   swatchGradient: string;
   image: string;
+  detailImages?: [string, string, string];
   totalQuantity: number; // Total pieces in this color's drop (e.g. 200)
   soldCount: number; // Number of pieces already claimed (next buyer gets soldCount + 1)
 }

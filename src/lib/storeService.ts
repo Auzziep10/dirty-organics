@@ -36,10 +36,18 @@ function mergeProduct(raw?: Partial<Product>): Product {
     ...raw,
     variants:
       Array.isArray(raw.variants) && raw.variants.length > 0
-        ? raw.variants.map((v, i) => ({
-            ...(DEFAULT_PRODUCT.variants[i] ?? DEFAULT_PRODUCT.variants[0]),
-            ...v,
-          }))
+        ? raw.variants.map((v, i) => {
+            const fallback =
+              DEFAULT_PRODUCT.variants[i] ?? DEFAULT_PRODUCT.variants[0];
+            return {
+              ...fallback,
+              ...v,
+              detailImages:
+                Array.isArray(v.detailImages) && v.detailImages.length === 3
+                  ? (v.detailImages as [string, string, string])
+                  : fallback.detailImages,
+            };
+          })
         : DEFAULT_PRODUCT.variants,
     siteImages: {
       ...DEFAULT_SITE_IMAGES,
