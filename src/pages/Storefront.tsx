@@ -90,11 +90,11 @@ export function Storefront() {
             className="h-full w-full object-cover object-center"
           />
 
-          {/* Signature floating thin black horizontal band inset from top edge */}
-          <nav className="absolute inset-x-0 top-[5.2%] z-20 flex h-[22px] items-center justify-between bg-black/92 px-6 sm:h-[26px] md:h-[28px] md:px-11">
+          {/* Signature floating black horizontal band matching exact cap-height of DIRTY ORGANICS */}
+          <nav className="absolute inset-x-0 top-[5.2%] z-20 flex h-[15.5px] items-center justify-between overflow-visible bg-black/95 px-6 sm:h-[19.5px] md:h-[22.5px] md:px-11">
             <a
               href="#top"
-              className="font-display text-[17px] leading-none font-normal tracking-[0.06em] text-white uppercase sm:text-[21px] md:text-[24px]"
+              className="font-display translate-y-[0.5px] text-[22px] leading-none font-normal tracking-[0.04em] text-white uppercase sm:text-[28px] md:text-[32px]"
             >
               {product.siteCopy.brandWordmark}
             </a>
