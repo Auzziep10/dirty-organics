@@ -114,11 +114,11 @@ export const MINERAL_DYES: MineralDye[] = [
       "radial-gradient(circle at 35% 35%, #EAE9E6 0%, #D0CFCC 60%, #B8B6B2 100%)",
   },
   {
-    id: "clay",
-    name: "CLAY",
-    hex: "#CBB496",
+    id: "sandstone",
+    name: "SANDSTONE",
+    hex: "#D5BFA0",
     swatchGradient:
-      "radial-gradient(circle at 35% 35%, #DFCAAD 0%, #C6AD8C 60%, #A98E6C 100%)",
+      "radial-gradient(circle at 35% 35%, #E7D5BA 0%, #D1B896 60%, #B79C78 100%)",
   },
 ];
 

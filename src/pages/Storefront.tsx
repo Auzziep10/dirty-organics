@@ -25,6 +25,7 @@ export function Storefront() {
   );
   const [selectedSize, setSelectedSize] = useState<GarmentSize>("L");
   const [openAccordion, setOpenAccordion] = useState<AccordionKey | null>(null);
+  const [scienceOpen, setScienceOpen] = useState(false);
   const [archiveModalOpen, setArchiveModalOpen] = useState(false);
 
   const { addItem, openCart, totalCount } = useCart();
@@ -486,49 +487,83 @@ export function Storefront() {
         </section>
 
         {/* ===================================================================
-            5. RAW MINERAL DYES FEATURE (WHITE 2-COLUMN SPLIT)
+            5. RAW MINERAL DYES FEATURE — "COLOR, UNEARTHED." (WHITE 2-COLUMN SPLIT)
         =================================================================== */}
-        <section className="w-full bg-white px-6 py-16 md:px-10 md:py-24">
-          <div className="mx-auto grid max-w-[1040px] grid-cols-1 items-center gap-12 md:grid-cols-12">
-            <div className="md:col-span-5">
-              <p className="text-[9px] font-semibold tracking-[0.26em] text-neutral-400 uppercase">
-                02 · THE PIGMENT
+        <section className="w-full bg-white px-6 py-16 md:px-12 md:py-24">
+          <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-center gap-12 md:grid-cols-12">
+            <div className="max-w-[360px] md:col-span-5">
+              <p className="text-[10px] font-normal tracking-[0.04em] text-[#555555] uppercase">
+                THE ART - OF MINERAL DYEING
               </p>
-              <h2 className="font-display mt-2.5 text-lg font-bold tracking-[0.08em] text-black uppercase sm:text-xl">
-                EARTH-DRAWN DYES.
+              <h2 className="font-display mt-2 text-[22px] font-extrabold tracking-[-0.01em] text-black uppercase sm:text-[26px]">
+                COLOR, UNEARTHED.
               </h2>
-              <p className="mt-4 text-[11.5px] leading-[1.8] text-neutral-600">
-                Instead of harsh petrochemical colorants, each lot is garment-dyed in raw
-                earth clays, iron oxides, and botanical mineral pigments. No two pieces
-                absorb pigment identically — creating subtle tonal highs and lows along
-                every reverse seam.
-              </p>
 
-              <div className="mt-7 border-t border-neutral-900 pt-4">
-                <ul className="space-y-1.5 text-[10px] font-medium tracking-[0.16em] text-neutral-700 uppercase">
-                  <li>· ZERO SYNTHETIC AZO DYES</li>
-                  <li>· LOW-IMPACT COLD PIGMENT BATH</li>
-                  <li>· EVOLVING NATURAL WASH PATINA</li>
-                </ul>
+              <div className="mt-5 space-y-3.5 text-[11.5px] leading-[1.6] text-[#333333]">
+                <p>Inspired by the earth. Defined by its imperfections.</p>
+                <p>
+                  Our mineral-dye process brings depth, dimension and a naturally nuanced
+                  character to our organic cotton.
+                </p>
+                <p>Subtle variations in tone make each garment distinctly its own.</p>
+                <p className="font-bold text-black">
+                  No two exactly alike. Never intended to be.
+                </p>
               </div>
+
+              {/* Expandable THE SCIENCE accordion */}
+              <div className="mt-7 border-t border-b border-neutral-300">
+                <button
+                  type="button"
+                  onClick={() => setScienceOpen((prev) => !prev)}
+                  className="flex w-full items-center justify-between py-3 text-left text-[8.5px] font-medium tracking-[0.08em] text-neutral-600 uppercase transition hover:text-black"
+                >
+                  <span>THE SCIENCE</span>
+                  <ChevronDown
+                    className={`h-3 w-3 stroke-[1.4] text-neutral-500 transition-transform ${
+                      scienceOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {scienceOpen && (
+                  <div className="pb-3.5 text-[10.5px] leading-relaxed text-neutral-600">
+                    Raw mineral pigments are milled to micro-fine particles and bonded
+                    directly to unbleached organic cotton fibers in a low-impact bath —
+                    eliminating synthetic azo dyes while allowing natural patina over time.
+                  </div>
+                )}
+              </div>
+
+              {/* 3 Numbered Bold Process Steps */}
+              <ol className="mt-6 space-y-3.5 text-[9.5px] font-bold tracking-[0.04em] text-black uppercase">
+                <li>1. MINERAL SELECTION</li>
+                <li>2. PARTICLE REFINEMENT</li>
+                <li>3. FIBER INTEGRATION</li>
+              </ol>
             </div>
 
             <div className="md:col-span-7">
-              <div className="mx-auto max-w-[480px]">
+              <div className="mx-auto max-w-[540px]">
                 <img
                   src={product.siteImages.mineralDyes}
                   alt="Five vertical piles of raw natural mineral earth pigment powders"
                   className="aspect-[4/3] w-full object-contain mix-blend-multiply"
                 />
 
-                <div className="mt-5 grid grid-cols-5 gap-2 px-4 sm:px-8">
+                <div className="mt-6 grid grid-cols-5 gap-2 px-2 sm:px-6">
                   {MINERAL_DYES.map((dye) => (
-                    <div key={dye.id} className="flex flex-col items-center gap-1.5">
-                      <span
-                        className="h-6 w-6 rounded-full border border-black/10 shadow-inner"
-                        style={{ background: dye.swatchGradient }}
-                      />
-                      <span className="text-[8px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                    <div key={dye.id} className="flex flex-col items-center gap-2.5">
+                      <div className="flex flex-col items-center">
+                        <span
+                          className="h-9 w-9 rounded-full shadow-[0_6px_12px_rgba(0,0,0,0.12)] sm:h-10 sm:w-10"
+                          style={{ background: dye.swatchGradient }}
+                        />
+                        <span
+                          className="mt-1.5 h-[3px] w-6 rounded-full opacity-35 blur-[1px]"
+                          style={{ backgroundColor: dye.hex }}
+                        />
+                      </div>
+                      <span className="text-center text-[8px] font-semibold tracking-[0.06em] text-[#333333] uppercase">
                         {dye.name}
                       </span>
                     </div>
