@@ -72,10 +72,10 @@ export const DEFAULT_SITE_COPY: SiteCopy = {
   filmCaption: "Capture you in the wild.",
   filmCtaLabel: "LAUNCH THE DIRTY LENS",
 
-  archiveEyebrow: "THE COMMUNITY ARCHIVE",
-  archiveHeading: "300 PIECES. 300 PERSPECTIVES.",
-  archiveSubtitle: "Documented by the people wearing Batch No.001 around the world.",
-  archiveCtaLabel: "ACQUIRE YOUR PIECE",
+  archiveEyebrow: "THE DIRTY ARCHIVE",
+  archiveHeading: "200 PIECES.  200 PERSPECTIVES.",
+  archiveSubtitle: "Never worn the same way twice.",
+  archiveCtaLabel: "VIEW THE DIRTY ARCHIVE",
 };
 
 export const DEFAULT_PRODUCT: Product = {
@@ -189,28 +189,28 @@ export const MINERAL_DYES: MineralDye[] = [
 
 export const DEFAULT_ARCHIVE: ArchiveEntry[] = [
   {
-    id: "archive-042",
-    pieceNumber: "#042",
-    name: "ELENA M.",
-    location: "Scottish Highlands · Coal",
+    id: "archive-152",
+    pieceNumber: "NO. 152 / 200",
+    name: "",
+    location: "COAL - REYKJAVIK",
     colorway: "Coal",
     image: "/images/lookbook-1.jpg",
     status: "approved",
   },
   {
-    id: "archive-118",
-    pieceNumber: "#118",
-    name: "MARCUS K.",
-    location: "Los Angeles, CA · Light Smoke",
+    id: "archive-047",
+    pieceNumber: "NO. 047 / 200",
+    name: "",
+    location: "LIGHT SMOKE - NEW YORK",
     colorway: "Light Smoke",
     image: "/images/lookbook-2.jpg",
     status: "approved",
   },
   {
-    id: "archive-207",
-    pieceNumber: "#207",
-    name: "DEVON R.",
-    location: "Brooklyn, NY · Atlantic",
+    id: "archive-012",
+    pieceNumber: "NO. 012 / 200",
+    name: "",
+    location: "ATLANTIC - LOS ANGELES",
     colorway: "Atlantic",
     image: "/images/lookbook-3.jpg",
     status: "approved",

@@ -652,23 +652,23 @@ export function Storefront() {
         </section>
 
         {/* ===================================================================
-            8. DARK COMMUNITY LOOKBOOK — "300 PIECES. 300 PERSPECTIVES."
+            8. DARK COMMUNITY LOOKBOOK — "200 PIECES. 200 PERSPECTIVES."
         =================================================================== */}
-        <section id="archive" className="w-full bg-black px-6 py-20 text-white md:px-10 md:py-28">
+        <section id="archive" className="w-full bg-black px-6 py-20 text-white md:px-10 md:py-24">
           <div className="mx-auto max-w-[1040px]">
             <div className="text-center">
-              <p className="text-[9.5px] font-medium tracking-[0.22em] text-neutral-400 uppercase">
+              <p className="text-[10px] font-normal tracking-[0.06em] text-neutral-300 uppercase">
                 {product.siteCopy.archiveEyebrow}
               </p>
-              <h2 className="font-display mt-2.5 text-lg font-extrabold tracking-[0.04em] text-white uppercase sm:text-2xl">
+              <h2 className="font-display mt-3 text-[24px] font-extrabold tracking-[0.02em] text-white uppercase whitespace-pre-wrap sm:text-[28px]">
                 {product.siteCopy.archiveHeading}
               </h2>
-              <p className="mt-2.5 text-[11px] tracking-[0.04em] text-neutral-400">
+              <p className="mt-4 text-[11.5px] font-bold text-white">
                 {product.siteCopy.archiveSubtitle}
               </p>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-3 md:gap-8">
+            <div className="mt-14 grid grid-cols-1 gap-8 sm:grid-cols-3 md:gap-12">
               {archive.slice(0, 3).map((entry, idx) => {
                 const resolvedImg =
                   entry.id.startsWith("archive-") && lookbookImages[idx]
@@ -679,15 +679,16 @@ export function Storefront() {
                     <div className="aspect-[3/4] overflow-hidden bg-neutral-900">
                       <img
                         src={resolvedImg}
-                        alt={`${entry.name} wearing Dirty Organics (${entry.pieceNumber})`}
+                        alt={`${entry.pieceNumber} ${entry.location}`}
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                       />
                     </div>
-                    <div className="mt-3 text-left">
-                      <p className="text-[10px] font-semibold tracking-[0.14em] text-white uppercase">
-                        {entry.pieceNumber} · {entry.name}
+                    <div className="mt-3.5 text-left">
+                      <p className="text-[10px] font-bold tracking-[0.04em] text-white uppercase">
+                        {entry.pieceNumber}
+                        {entry.name ? ` · ${entry.name}` : ""}
                       </p>
-                      <p className="mt-0.5 text-[10px] tracking-[0.06em] text-neutral-500">
+                      <p className="mt-0.5 text-[9.5px] font-normal tracking-[0.04em] text-neutral-400 uppercase">
                         {entry.location}
                       </p>
                     </div>
@@ -697,12 +698,13 @@ export function Storefront() {
             </div>
 
             <div className="mt-14 text-center">
-              <a
-                href="#shop"
-                className="inline-block rounded-full bg-white px-8 py-2.5 text-[10px] font-semibold tracking-[0.18em] text-black uppercase transition hover:bg-neutral-200"
+              <button
+                type="button"
+                onClick={() => setArchiveModalOpen(true)}
+                className="inline-block rounded-full bg-white px-7 py-2.5 text-[8.5px] font-bold tracking-[0.08em] text-black uppercase transition hover:bg-neutral-200"
               >
                 {product.siteCopy.archiveCtaLabel}
-              </a>
+              </button>
             </div>
           </div>
         </section>
