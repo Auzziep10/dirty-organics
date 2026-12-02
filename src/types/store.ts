@@ -27,6 +27,59 @@ export interface SiteImages {
   lookbook3: string;
 }
 
+export interface SiteCopy {
+  brandWordmark: string;
+  buyBoxLimitedPrefix: string;
+  buyBoxBoldLine: string;
+  buyBoxCtaLabel: string;
+  buyBoxPriceFootnote: string;
+  accordionDetails: string;
+  accordionSizeFit: string;
+  accordionCare: string;
+
+  counterEyebrow: string;
+  counterSubhead: string;
+  counterLine1: string;
+  counterLine2: string;
+  counterBoldLine: string;
+
+  originEyebrow: string;
+  originHeading: string;
+  originParagraph1: string;
+  originParagraph2: string;
+  originBoldLine: string;
+  originLinkLabel: string;
+  originLinkUrl: string;
+
+  dyeEyebrow: string;
+  dyeHeading: string;
+  dyeParagraph1: string;
+  dyeParagraph2: string;
+  dyeParagraph3: string;
+  dyeBoldLine: string;
+  dyeScienceBody: string;
+  dyeStep1: string;
+  dyeStep2: string;
+  dyeStep3: string;
+
+  constructionEyebrow: string;
+  constructionHeading: string;
+  constructionLine1: string;
+  constructionLine2: string;
+  constructionLine3: string;
+  constructionBoldLine: string;
+
+  filmHeading: string;
+  filmBody: string;
+  filmCaption: string;
+  filmCtaLabel: string;
+
+  archiveEyebrow: string;
+  archiveHeading: string;
+  archiveSubtitle: string;
+  archiveCtaLabel: string;
+}
+
 export interface MineralDye {
   id: string;
   name: string;
@@ -47,6 +100,7 @@ export interface Product {
   sizes: GarmentSize[];
   variants: ColorVariant[];
   siteImages: SiteImages;
+  siteCopy: SiteCopy;
   updatedAt?: string;
 }
 

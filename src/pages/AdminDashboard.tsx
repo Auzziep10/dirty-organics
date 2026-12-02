@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Save,
   Trash2,
+  Type,
   Upload,
   Camera,
 } from "lucide-react";
@@ -35,15 +36,117 @@ import {
   updateOrderStatus,
   uploadStoreImage,
 } from "../lib/storeService";
-import { DEFAULT_PRODUCT, DEFAULT_SITE_IMAGES } from "../data/defaultStore";
+import {
+  DEFAULT_PRODUCT,
+  DEFAULT_SITE_COPY,
+  DEFAULT_SITE_IMAGES,
+} from "../data/defaultStore";
 import {
   ArchiveEntry,
   OrderRecord,
   Product,
+  SiteCopy,
   SiteImages,
 } from "../types/store";
 
-type AdminTab = "inventory" | "images" | "orders" | "archive";
+type AdminTab = "inventory" | "copy" | "images" | "orders" | "archive";
+
+const COPY_SECTIONS: Array<{
+  title: string;
+  sectionTag: string;
+  fields: Array<{
+    key: keyof SiteCopy;
+    label: string;
+    multiline?: boolean;
+  }>;
+}> = [
+  {
+    title: "Hero & Buy Box Copy",
+    sectionTag: "01 · Buy Box",
+    fields: [
+      { key: "brandWordmark", label: "Top Bar Wordmark" },
+      { key: "buyBoxLimitedPrefix", label: "Limited Line Prefix" },
+      { key: "buyBoxBoldLine", label: "Bold Closing Line" },
+      { key: "buyBoxCtaLabel", label: "CTA Button Label" },
+      { key: "buyBoxPriceFootnote", label: "Price Footnote" },
+      { key: "accordionDetails", label: "Accordion — Details", multiline: true },
+      { key: "accordionSizeFit", label: "Accordion — Size & Fit", multiline: true },
+      { key: "accordionCare", label: "Accordion — Care", multiline: true },
+    ],
+  },
+  {
+    title: "Edition Counter",
+    sectionTag: "02 · Counter",
+    fields: [
+      { key: "counterEyebrow", label: "Top Label" },
+      { key: "counterSubhead", label: "Subheading Under Number" },
+      { key: "counterLine1", label: "Body Line 1" },
+      { key: "counterLine2", label: "Body Line 2" },
+      { key: "counterBoldLine", label: "Bold Closing Line" },
+    ],
+  },
+  {
+    title: "Origin — It All Begins In The Dirt.",
+    sectionTag: "03 · Origin",
+    fields: [
+      { key: "originEyebrow", label: "Eyebrow" },
+      { key: "originHeading", label: "Main Heading" },
+      { key: "originParagraph1", label: "Paragraph 1", multiline: true },
+      { key: "originParagraph2", label: "Paragraph 2", multiline: true },
+      { key: "originBoldLine", label: "Bold Closing Line" },
+      { key: "originLinkLabel", label: "Link Text" },
+      { key: "originLinkUrl", label: "Link URL" },
+    ],
+  },
+  {
+    title: "Mineral Dyeing — Color, Unearthed.",
+    sectionTag: "04 · Mineral Dyeing",
+    fields: [
+      { key: "dyeEyebrow", label: "Eyebrow" },
+      { key: "dyeHeading", label: "Main Heading" },
+      { key: "dyeParagraph1", label: "Paragraph 1" },
+      { key: "dyeParagraph2", label: "Paragraph 2", multiline: true },
+      { key: "dyeParagraph3", label: "Paragraph 3" },
+      { key: "dyeBoldLine", label: "Bold Closing Line" },
+      { key: "dyeScienceBody", label: "Accordion — The Science", multiline: true },
+      { key: "dyeStep1", label: "Step 1" },
+      { key: "dyeStep2", label: "Step 2" },
+      { key: "dyeStep3", label: "Step 3" },
+    ],
+  },
+  {
+    title: "Construction — Built In Reverse.",
+    sectionTag: "05 · Construction",
+    fields: [
+      { key: "constructionEyebrow", label: "Eyebrow" },
+      { key: "constructionHeading", label: "Main Heading" },
+      { key: "constructionLine1", label: "Line 1" },
+      { key: "constructionLine2", label: "Line 2", multiline: true },
+      { key: "constructionLine3", label: "Line 3" },
+      { key: "constructionBoldLine", label: "Bold Closing Line" },
+    ],
+  },
+  {
+    title: "Film Feature — You, Kept On Film.",
+    sectionTag: "06 · Film Feature",
+    fields: [
+      { key: "filmHeading", label: "Main Heading" },
+      { key: "filmBody", label: "Body Copy", multiline: true },
+      { key: "filmCaption", label: "Caption Above Button" },
+      { key: "filmCtaLabel", label: "Button Label" },
+    ],
+  },
+  {
+    title: "Community Archive",
+    sectionTag: "07 · Community",
+    fields: [
+      { key: "archiveEyebrow", label: "Eyebrow" },
+      { key: "archiveHeading", label: "Main Heading" },
+      { key: "archiveSubtitle", label: "Subtitle" },
+      { key: "archiveCtaLabel", label: "Bottom Button Label" },
+    ],
+  },
+];
 
 const SITE_IMAGE_SLOTS: Array<{
   key: keyof SiteImages;
@@ -260,6 +363,7 @@ export function AdminDashboard() {
           {(
             [
               { id: "inventory", label: "Drop & Quantities", icon: Layers },
+              { id: "copy", label: "Page Copy", icon: Type },
               { id: "images", label: "All Site Images", icon: ImageIcon },
               {
                 id: "orders",
@@ -616,7 +720,181 @@ export function AdminDashboard() {
         )}
 
         {/* ===================================================================
-            TAB 2: ALL SITE IMAGES (11 EDITORIAL & GALLERY SLOTS)
+            TAB 2: ALL PAGE COPY (INTUITIVE SECTION-BY-SECTION TEXT EDITOR)
+        =================================================================== */}
+        {activeTab === "copy" && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display text-xs font-bold tracking-[0.2em] text-black uppercase">
+                  ALL STOREFRONT COPY &amp; TYPOGRAPHY
+                </h2>
+                <p className="mt-1 text-xs text-neutral-500">
+                  Edit any headline, subhead, paragraph, accordion, or button label across
+                  the site, then click Save Changes.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateProductDraft((p) => ({
+                    ...p,
+                    siteCopy: { ...DEFAULT_SITE_COPY },
+                  }))
+                }
+                className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3.5 py-2 text-[10px] font-medium tracking-[0.16em] text-neutral-600 uppercase transition hover:border-black hover:text-black"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset All Copy
+              </button>
+            </div>
+
+            {/* Product Header & Main Description Card */}
+            <div className="border border-neutral-200 bg-white p-6">
+              <p className="text-[9px] font-medium tracking-[0.18em] text-neutral-400 uppercase">
+                00 · PRODUCT HEADER
+              </p>
+              <h3 className="mt-0.5 text-sm font-bold text-black">
+                Product Title, Subheadline &amp; Main Description
+              </h3>
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[10px] font-medium tracking-[0.14em] text-neutral-500 uppercase">
+                    Batch Eyebrow
+                  </label>
+                  <input
+                    type="text"
+                    value={product.eyebrow}
+                    onChange={(e) =>
+                      updateProductDraft((p) => ({ ...p, eyebrow: e.target.value }))
+                    }
+                    className="mt-1.5 w-full border border-neutral-300 bg-white px-3 py-2 text-xs text-black outline-none focus:border-black"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium tracking-[0.14em] text-neutral-500 uppercase">
+                    Product Title
+                  </label>
+                  <input
+                    type="text"
+                    value={product.name}
+                    onChange={(e) =>
+                      updateProductDraft((p) => ({ ...p, name: e.target.value }))
+                    }
+                    className="mt-1.5 w-full border border-neutral-300 bg-white px-3 py-2 text-xs text-black outline-none focus:border-black"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-medium tracking-[0.14em] text-neutral-500 uppercase">
+                    Bold Subheadline
+                  </label>
+                  <input
+                    type="text"
+                    value={product.subtitle}
+                    onChange={(e) =>
+                      updateProductDraft((p) => ({ ...p, subtitle: e.target.value }))
+                    }
+                    className="mt-1.5 w-full border border-neutral-300 bg-white px-3 py-2 text-xs text-black outline-none focus:border-black"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-medium tracking-[0.14em] text-neutral-500 uppercase">
+                    Main Product Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={product.description}
+                    onChange={(e) =>
+                      updateProductDraft((p) => ({ ...p, description: e.target.value }))
+                    }
+                    className="mt-1.5 w-full border border-neutral-300 bg-white px-3 py-2 text-xs leading-relaxed text-black outline-none focus:border-black"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section-by-Section Copy Cards */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {COPY_SECTIONS.map((section) => (
+                <div
+                  key={section.sectionTag}
+                  className="border border-neutral-200 bg-white p-6"
+                >
+                  <div className="mb-4 flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[9px] font-medium tracking-[0.18em] text-neutral-400 uppercase">
+                        {section.sectionTag}
+                      </p>
+                      <h3 className="mt-0.5 text-sm font-bold text-black">
+                        {section.title}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      title="Reset this section to defaults"
+                      onClick={() =>
+                        updateProductDraft((p) => {
+                          const nextCopy = { ...p.siteCopy };
+                          for (const f of section.fields) {
+                            nextCopy[f.key] = DEFAULT_SITE_COPY[f.key];
+                          }
+                          return { ...p, siteCopy: nextCopy };
+                        })
+                      }
+                      className="rounded p-1.5 text-neutral-400 transition hover:bg-neutral-100 hover:text-black"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-3.5">
+                    {section.fields.map((field) => (
+                      <div key={field.key}>
+                        <label className="block text-[10px] font-medium tracking-[0.14em] text-neutral-500 uppercase">
+                          {field.label}
+                        </label>
+                        {field.multiline ? (
+                          <textarea
+                            rows={2}
+                            value={product.siteCopy[field.key]}
+                            onChange={(e) =>
+                              updateProductDraft((p) => ({
+                                ...p,
+                                siteCopy: {
+                                  ...p.siteCopy,
+                                  [field.key]: e.target.value,
+                                },
+                              }))
+                            }
+                            className="mt-1 w-full border border-neutral-300 bg-white px-3 py-2 text-xs leading-relaxed text-black outline-none focus:border-black"
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            value={product.siteCopy[field.key]}
+                            onChange={(e) =>
+                              updateProductDraft((p) => ({
+                                ...p,
+                                siteCopy: {
+                                  ...p.siteCopy,
+                                  [field.key]: e.target.value,
+                                },
+                              }))
+                            }
+                            className="mt-1 w-full border border-neutral-300 bg-white px-3 py-2 text-xs text-black outline-none focus:border-black"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================
+            TAB 3: ALL SITE IMAGES (11 EDITORIAL & GALLERY SLOTS)
         =================================================================== */}
         {activeTab === "images" && (
           <div className="space-y-6">

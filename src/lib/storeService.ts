@@ -16,6 +16,7 @@ import { COLLECTIONS, db, storage } from "./firebase";
 import {
   DEFAULT_ARCHIVE,
   DEFAULT_PRODUCT,
+  DEFAULT_SITE_COPY,
   DEFAULT_SITE_IMAGES,
 } from "../data/defaultStore";
 import {
@@ -41,6 +42,10 @@ function mergeProduct(raw?: Partial<Product>): Product {
     siteImages: {
       ...DEFAULT_SITE_IMAGES,
       ...(raw.siteImages ?? {}),
+    },
+    siteCopy: {
+      ...DEFAULT_SITE_COPY,
+      ...(raw.siteCopy ?? {}),
     },
   };
 }

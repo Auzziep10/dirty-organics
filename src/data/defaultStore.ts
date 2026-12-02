@@ -1,4 +1,4 @@
-import { ArchiveEntry, MineralDye, Product, SiteImages } from "../types/store";
+import { ArchiveEntry, MineralDye, Product, SiteCopy, SiteImages } from "../types/store";
 
 export const DEFAULT_SITE_IMAGES: SiteImages = {
   heroStudio: "/images/hero-studio.jpg",
@@ -12,6 +12,69 @@ export const DEFAULT_SITE_IMAGES: SiteImages = {
   lookbook1: "/images/lookbook-1.jpg",
   lookbook2: "/images/lookbook-2.jpg",
   lookbook3: "/images/lookbook-3.jpg",
+};
+
+export const DEFAULT_SITE_COPY: SiteCopy = {
+  brandWordmark: "DIRTY ORGANICS",
+  buyBoxLimitedPrefix: "Intentionally oversized. Individually numbered.",
+  buyBoxBoldLine: "Made in small batches. Never in excess.",
+  buyBoxCtaLabel: "ACQUIRE YOUR PIECE",
+  buyBoxPriceFootnote: "INDIVIDUALLY NUMBERED. LIMITED PRODUCTION.",
+  accordionDetails:
+    "100% American-grown regenerative organic cotton. Heavyweight 500 GSM reverse-knit French terry with exterior looped texture, reinforced flatlock seams, heavy 2×2 ribbed collar/cuffs/hem, and an individually numbered interior edition stamp.",
+  accordionSizeFit:
+    "Intentionally oversized boxy cut with dropped shoulders and structured drape. Pre-shrunk during our mineral dye bath. Choose your standard size for the intended silhouette, or size down for a closer fit.",
+  accordionCare:
+    "Machine wash cold separately with mild natural detergent. Lay flat or hang dry in shade. Mineral pigments naturally evolve and soften with each wash.",
+
+  counterEyebrow: "DIRTY ORGANICS - Batch No. 001",
+  counterSubhead: "LIMITED BY DESIGN",
+  counterLine1: "We believe in making fewer things, better.",
+  counterLine2: "Individually numbered.  Intentionally limited.",
+  counterBoldLine: "Made in small batches.  Never in excess.",
+
+  originEyebrow: "DIRTY ORGANICS x SOUTHERN GROWN",
+  originHeading: "IT ALL BEGINS IN THE DIRT.",
+  originParagraph1:
+    "Every garment begins somewhere. Ours begins with American soil and the families who cultivate it.",
+  originParagraph2:
+    "Through our partnership with Southern Grown, we source organic cotton from American farms. With every garment sold, we contribute to the foundation's mission of giving back to American farming families.",
+  originBoldLine: "Rooted in the land. Invested in its people.",
+  originLinkLabel: "SOUTHERNGROWN.ORG",
+  originLinkUrl: "https://southerngrown.org",
+
+  dyeEyebrow: "THE ART - OF MINERAL DYEING",
+  dyeHeading: "COLOR, UNEARTHED.",
+  dyeParagraph1: "Inspired by the earth. Defined by its imperfections.",
+  dyeParagraph2:
+    "Our mineral-dye process brings depth, dimension and a naturally nuanced character to our organic cotton.",
+  dyeParagraph3:
+    "Subtle variations in tone make each garment distinctly its own.",
+  dyeBoldLine: "No two exactly alike. Never intended to be.",
+  dyeScienceBody:
+    "Raw mineral pigments are milled to micro-fine particles and bonded directly to unbleached organic cotton fibers in a low-impact bath — eliminating synthetic azo dyes while allowing natural patina over time.",
+  dyeStep1: "1. MINERAL SELECTION",
+  dyeStep2: "2. PARTICLE REFINEMENT",
+  dyeStep3: "3. FIBER INTEGRATION",
+
+  constructionEyebrow: "THE ART - OF CONSTRUCTION",
+  constructionHeading: "BUILT IN REVERSE.",
+  constructionLine1: "What is traditionally concealed, we intentionally expose.",
+  constructionLine2:
+    "Heavyweight organic French Terry. Exposed seams. Intricate cotton loops. A familiar silhouette, reimagined from the inside out.",
+  constructionLine3: "Constructed in limited batches.",
+  constructionBoldLine: "Nothing hidden. Nothing ordinary.",
+
+  filmHeading: "YOU, KEPT ON FILM.",
+  filmBody:
+    "Every serialized piece in Batch No.001 is an invitation into our permanent visual record. Wear it into the world, capture a frame, and claim your place in the Dirty Organics lookbook.",
+  filmCaption: "ARCHIVE SUBMISSION · BATCH NO.001",
+  filmCtaLabel: "SUBMIT YOURS",
+
+  archiveEyebrow: "THE COMMUNITY ARCHIVE",
+  archiveHeading: "300 PIECES. 300 PERSPECTIVES.",
+  archiveSubtitle: "Documented by the people wearing Batch No.001 around the world.",
+  archiveCtaLabel: "ACQUIRE YOUR PIECE",
 };
 
 export const DEFAULT_PRODUCT: Product = {
@@ -82,6 +145,7 @@ export const DEFAULT_PRODUCT: Product = {
     },
   ],
   siteImages: DEFAULT_SITE_IMAGES,
+  siteCopy: DEFAULT_SITE_COPY,
 };
 
 export const MINERAL_DYES: MineralDye[] = [

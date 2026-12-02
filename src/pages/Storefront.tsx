@@ -96,7 +96,7 @@ export function Storefront() {
               href="#top"
               className="font-display text-[17px] leading-none font-normal tracking-[0.06em] text-white uppercase sm:text-[21px] md:text-[24px]"
             >
-              DIRTY ORGANICS
+              {product.siteCopy.brandWordmark}
             </a>
 
             <button
@@ -190,13 +190,13 @@ export function Storefront() {
               <div className="mt-5 space-y-2.5 text-[10.5px] leading-[1.55] text-[#333333]">
                 <p>{product.description}</p>
                 <p>
-                  Intentionally oversized. Individually numbered.{" "}
+                  {product.siteCopy.buyBoxLimitedPrefix}{" "}
                   <strong className="font-bold text-black">
                     Limited to {activeVariant.totalQuantity} pieces.
                   </strong>
                 </p>
                 <p className="font-bold text-black">
-                  Made in small batches. Never in excess.
+                  {product.siteCopy.buyBoxBoldLine}
                 </p>
               </div>
 
@@ -218,10 +218,7 @@ export function Storefront() {
                   </button>
                   {openAccordion === "details" && (
                     <div className="pb-3 text-[10.5px] leading-relaxed text-neutral-600">
-                      100% American-grown regenerative organic cotton. Heavyweight 500 GSM
-                      reverse-knit French terry with exterior looped texture, reinforced
-                      flatlock seams, heavy 2×2 ribbed collar/cuffs/hem, and an individually
-                      numbered interior edition stamp.
+                      {product.siteCopy.accordionDetails}
                     </div>
                   )}
                 </div>
@@ -242,9 +239,7 @@ export function Storefront() {
                   </button>
                   {openAccordion === "sizeFit" && (
                     <div className="pb-3 text-[10.5px] leading-relaxed text-neutral-600">
-                      Intentionally oversized boxy cut with dropped shoulders and structured
-                      drape. Pre-shrunk during our mineral dye bath. Choose your standard
-                      size for the intended silhouette, or size down for a closer fit.
+                      {product.siteCopy.accordionSizeFit}
                     </div>
                   )}
                 </div>
@@ -265,9 +260,7 @@ export function Storefront() {
                   </button>
                   {openAccordion === "care" && (
                     <div className="pb-3 text-[10.5px] leading-relaxed text-neutral-600">
-                      Machine wash cold separately with mild natural detergent. Lay flat or
-                      hang dry in shade. Mineral pigments naturally evolve and soften with
-                      each wash.
+                      {product.siteCopy.accordionCare}
                     </div>
                   )}
                 </div>
@@ -355,7 +348,7 @@ export function Storefront() {
                       : "bg-[#1f1f1f] text-white hover:bg-black active:scale-[0.99]"
                   }`}
                 >
-                  {isSoldOut ? "EDITION SOLD OUT" : "ACQUIRE YOUR PIECE"}
+                  {isSoldOut ? "EDITION SOLD OUT" : product.siteCopy.buyBoxCtaLabel}
                 </button>
               </div>
 
@@ -363,7 +356,7 @@ export function Storefront() {
               <div className="mt-3.5 flex items-end justify-between gap-4">
                 <div>
                   <p className="text-[7.5px] font-medium tracking-[0.04em] text-[#555555] uppercase">
-                    INDIVIDUALLY NUMBERED. LIMITED PRODUCTION.
+                    {product.siteCopy.buyBoxPriceFootnote}
                   </p>
                   <p className="font-display mt-0.5 text-[13.5px] font-semibold tracking-tight text-black">
                     ${product.price}
@@ -422,21 +415,21 @@ export function Storefront() {
             {/* Centered Edition Counter (reflects selected colorway quantity) */}
             <div className="mx-auto max-w-md py-14 text-center md:py-16">
               <p className="text-[10.5px] font-normal tracking-[0.02em] text-[#444444]">
-                DIRTY ORGANICS - Batch No. 001
+                {product.siteCopy.counterEyebrow}
               </p>
               <p className="font-display mt-2 text-[36px] leading-none font-extrabold tracking-[-0.02em] text-black sm:text-[42px]">
                 {activeVariant.totalQuantity}
               </p>
               <p className="mt-2 text-[10.5px] font-bold tracking-[0.03em] text-black uppercase">
-                LIMITED BY DESIGN
+                {product.siteCopy.counterSubhead}
               </p>
-              <p className="mt-3 text-[11px] leading-[1.6] text-[#555555]">
-                We believe in making fewer things, better.
+              <p className="mt-3 text-[11px] leading-[1.6] text-[#555555] whitespace-pre-wrap">
+                {product.siteCopy.counterLine1}
                 <br />
-                Individually numbered.&nbsp;&nbsp;Intentionally limited.
+                {product.siteCopy.counterLine2}
               </p>
-              <p className="mt-3.5 text-[11px] font-bold text-black">
-                Made in small batches.&nbsp;&nbsp;Never in excess.
+              <p className="mt-3.5 text-[11px] font-bold text-black whitespace-pre-wrap">
+                {product.siteCopy.counterBoldLine}
               </p>
             </div>
           </div>
@@ -449,31 +442,27 @@ export function Storefront() {
         <section id="origin" className="w-full bg-black text-white">
           <div className="mx-auto max-w-2xl px-6 py-16 text-center md:py-20">
             <p className="text-[10.5px] font-normal tracking-[0.06em] text-neutral-300">
-              DIRTY ORGANICS x SOUTHERN GROWN
+              {product.siteCopy.originEyebrow}
             </p>
             <h2 className="font-display mt-3 text-[24px] font-extrabold tracking-[0.02em] text-white uppercase sm:text-[28px]">
-              IT ALL BEGINS IN THE DIRT.
+              {product.siteCopy.originHeading}
             </h2>
             <p className="mt-6 text-[11.5px] leading-[1.65] text-neutral-300">
-              Every garment begins somewhere. Ours begins with American soil and the
-              families who cultivate it.
+              {product.siteCopy.originParagraph1}
             </p>
-            <p className="mt-4 text-[11.5px] leading-[1.65] text-neutral-300">
-              Through our partnership with Southern Grown, we source organic cotton from
-              American farms.
-              <br className="hidden sm:inline" /> With every garment sold, we contribute to
-              the foundation&apos;s mission of giving back to American farming families.
+            <p className="mt-4 text-[11.5px] leading-[1.65] text-neutral-300 whitespace-pre-line">
+              {product.siteCopy.originParagraph2}
             </p>
             <p className="mt-5 text-[11.5px] font-bold text-white">
-              Rooted in the land. Invested in its people.
+              {product.siteCopy.originBoldLine}
             </p>
             <a
-              href="https://southerngrown.org"
+              href={product.siteCopy.originLinkUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-6 inline-block text-[10px] font-semibold tracking-[0.06em] text-white uppercase underline decoration-white/80 underline-offset-4 transition hover:text-neutral-300"
             >
-              SOUTHERNGROWN.ORG
+              {product.siteCopy.originLinkLabel}
             </a>
           </div>
 
@@ -493,22 +482,17 @@ export function Storefront() {
           <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-center gap-12 md:grid-cols-12">
             <div className="max-w-[360px] md:col-span-5">
               <p className="text-[10px] font-normal tracking-[0.04em] text-[#555555] uppercase">
-                THE ART - OF MINERAL DYEING
+                {product.siteCopy.dyeEyebrow}
               </p>
               <h2 className="font-display mt-2 text-[22px] font-extrabold tracking-[-0.01em] text-black uppercase sm:text-[26px]">
-                COLOR, UNEARTHED.
+                {product.siteCopy.dyeHeading}
               </h2>
 
               <div className="mt-5 space-y-3.5 text-[11.5px] leading-[1.6] text-[#333333]">
-                <p>Inspired by the earth. Defined by its imperfections.</p>
-                <p>
-                  Our mineral-dye process brings depth, dimension and a naturally nuanced
-                  character to our organic cotton.
-                </p>
-                <p>Subtle variations in tone make each garment distinctly its own.</p>
-                <p className="font-bold text-black">
-                  No two exactly alike. Never intended to be.
-                </p>
+                <p>{product.siteCopy.dyeParagraph1}</p>
+                <p>{product.siteCopy.dyeParagraph2}</p>
+                <p>{product.siteCopy.dyeParagraph3}</p>
+                <p className="font-bold text-black">{product.siteCopy.dyeBoldLine}</p>
               </div>
 
               {/* Expandable THE SCIENCE accordion */}
@@ -527,18 +511,16 @@ export function Storefront() {
                 </button>
                 {scienceOpen && (
                   <div className="pb-3.5 text-[10.5px] leading-relaxed text-neutral-600">
-                    Raw mineral pigments are milled to micro-fine particles and bonded
-                    directly to unbleached organic cotton fibers in a low-impact bath —
-                    eliminating synthetic azo dyes while allowing natural patina over time.
+                    {product.siteCopy.dyeScienceBody}
                   </div>
                 )}
               </div>
 
               {/* 3 Numbered Bold Process Steps */}
               <ol className="mt-6 space-y-3.5 text-[9.5px] font-bold tracking-[0.04em] text-black uppercase">
-                <li>1. MINERAL SELECTION</li>
-                <li>2. PARTICLE REFINEMENT</li>
-                <li>3. FIBER INTEGRATION</li>
+                <li>{product.siteCopy.dyeStep1}</li>
+                <li>{product.siteCopy.dyeStep2}</li>
+                <li>{product.siteCopy.dyeStep3}</li>
               </ol>
             </div>
 
@@ -579,18 +561,24 @@ export function Storefront() {
                + SEAMLESS FULL-WIDTH OVERHEAD ATELIER FLAT-LAY
         =================================================================== */}
         <section className="w-full bg-black text-white">
-          <div className="mx-auto max-w-xl px-6 py-16 text-center md:py-20">
-            <p className="text-[9px] font-medium tracking-[0.28em] text-neutral-500 uppercase">
-              03 · THE CONSTRUCTION
+          <div className="mx-auto max-w-2xl px-6 py-16 text-center md:py-20">
+            <p className="text-[10.5px] font-normal tracking-[0.06em] text-neutral-300 uppercase">
+              {product.siteCopy.constructionEyebrow}
             </p>
-            <h2 className="font-display mt-3 text-lg font-bold tracking-[0.1em] text-white uppercase sm:text-xl">
-              BUILT IN REVERSE.
+            <h2 className="font-display mt-3 text-[24px] font-extrabold tracking-[0.02em] text-white uppercase sm:text-[28px]">
+              {product.siteCopy.constructionHeading}
             </h2>
-            <p className="mt-4 text-[11.5px] leading-[1.8] text-neutral-400">
-              We inverted traditional heavyweight French terry — exposing the raw looped
-              cotton grain on the exterior to catch earth pigment in high relief, while
-              keeping the smooth jersey knit flush against your skin. Finished with
-              reinforced flatlock seams and heavy 2×2 ribbing.
+            <p className="mt-6 text-[11.5px] leading-[1.65] text-neutral-300">
+              {product.siteCopy.constructionLine1}
+            </p>
+            <p className="mt-3.5 text-[11.5px] leading-[1.65] text-neutral-300">
+              {product.siteCopy.constructionLine2}
+            </p>
+            <p className="mt-3.5 text-[11.5px] leading-[1.65] text-neutral-300">
+              {product.siteCopy.constructionLine3}
+            </p>
+            <p className="mt-4 text-[11.5px] font-bold text-white">
+              {product.siteCopy.constructionBoldLine}
             </p>
           </div>
 
@@ -608,13 +596,11 @@ export function Storefront() {
         =================================================================== */}
         <section className="w-full bg-white px-6 py-20 text-center md:py-28">
           <div className="mx-auto max-w-lg">
-            <h2 className="font-display text-lg font-bold tracking-[0.1em] text-black uppercase sm:text-xl">
-              YOU, KEPT ON FILM.
+            <h2 className="font-display text-lg font-extrabold tracking-[0.04em] text-black uppercase sm:text-xl">
+              {product.siteCopy.filmHeading}
             </h2>
-            <p className="mt-3 text-[11.5px] leading-[1.8] text-neutral-500">
-              Every serialized piece in Drop 01 is an invitation into our permanent visual
-              record. Wear it into the world, capture a frame, and claim your place in
-              the Dirty Organics lookbook.
+            <p className="mt-3 text-[11.5px] leading-[1.7] text-neutral-500">
+              {product.siteCopy.filmBody}
             </p>
 
             <div className="mx-auto my-10 max-w-[340px]">
@@ -625,15 +611,15 @@ export function Storefront() {
               />
             </div>
 
-            <p className="text-[9px] font-semibold tracking-[0.24em] text-neutral-400 uppercase">
-              ARCHIVE SUBMISSION · DROP 01
+            <p className="text-[9px] font-semibold tracking-[0.22em] text-neutral-400 uppercase">
+              {product.siteCopy.filmCaption}
             </p>
             <button
               type="button"
               onClick={() => setArchiveModalOpen(true)}
-              className="mt-3.5 rounded-full bg-[#1c1c1c] px-8 py-2.5 text-[10px] font-semibold tracking-[0.2em] text-white uppercase transition hover:bg-black"
+              className="mt-3.5 rounded-full bg-[#1c1c1c] px-8 py-2.5 text-[10px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-black"
             >
-              SUBMIT YOURS
+              {product.siteCopy.filmCtaLabel}
             </button>
           </div>
         </section>
@@ -644,14 +630,14 @@ export function Storefront() {
         <section id="archive" className="w-full bg-black px-6 py-20 text-white md:px-10 md:py-28">
           <div className="mx-auto max-w-[1040px]">
             <div className="text-center">
-              <p className="text-[9px] font-medium tracking-[0.28em] text-neutral-500 uppercase">
-                THE COMMUNITY ARCHIVE
+              <p className="text-[9.5px] font-medium tracking-[0.22em] text-neutral-400 uppercase">
+                {product.siteCopy.archiveEyebrow}
               </p>
-              <h2 className="font-display mt-2.5 text-lg font-bold tracking-[0.1em] text-white uppercase sm:text-2xl">
-                300 PIECES. 300 PERSPECTIVES.
+              <h2 className="font-display mt-2.5 text-lg font-extrabold tracking-[0.04em] text-white uppercase sm:text-2xl">
+                {product.siteCopy.archiveHeading}
               </h2>
-              <p className="mt-2.5 text-[11px] tracking-[0.06em] text-neutral-400">
-                Documented by the people wearing Drop 01 around the world.
+              <p className="mt-2.5 text-[11px] tracking-[0.04em] text-neutral-400">
+                {product.siteCopy.archiveSubtitle}
               </p>
             </div>
 
@@ -671,10 +657,10 @@ export function Storefront() {
                       />
                     </div>
                     <div className="mt-3 text-left">
-                      <p className="text-[10px] font-semibold tracking-[0.16em] text-white uppercase">
+                      <p className="text-[10px] font-semibold tracking-[0.14em] text-white uppercase">
                         {entry.pieceNumber} · {entry.name}
                       </p>
-                      <p className="mt-0.5 text-[10px] tracking-[0.08em] text-neutral-500">
+                      <p className="mt-0.5 text-[10px] tracking-[0.06em] text-neutral-500">
                         {entry.location}
                       </p>
                     </div>
@@ -686,9 +672,9 @@ export function Storefront() {
             <div className="mt-14 text-center">
               <a
                 href="#shop"
-                className="inline-block rounded-full bg-white px-8 py-2.5 text-[10px] font-semibold tracking-[0.2em] text-black uppercase transition hover:bg-neutral-200"
+                className="inline-block rounded-full bg-white px-8 py-2.5 text-[10px] font-semibold tracking-[0.18em] text-black uppercase transition hover:bg-neutral-200"
               >
-                ACQUIRE YOUR PIECE
+                {product.siteCopy.archiveCtaLabel}
               </a>
             </div>
           </div>
