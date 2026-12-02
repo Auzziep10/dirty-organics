@@ -85,57 +85,35 @@ export function Storefront() {
   return (
     <div className="min-h-screen w-full bg-white text-[#111111]">
       {/* =====================================================================
-          1. FULL-BLEED HERO + TOP OVERLAY BAR
+          1. FULL-BLEED HERO + SIGNATURE FLOATING BLACK BAND
       ===================================================================== */}
-      <header className="relative w-full overflow-hidden bg-[#1b1a18]">
-        <nav className="absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-black/55 px-6 py-3 backdrop-blur-[2px] md:px-10">
-          <a
-            href="#top"
-            className="font-display text-[11px] font-bold tracking-[0.26em] text-white uppercase"
-          >
-            DIRTY ORGANICS
-          </a>
-
-          <div className="flex items-center gap-6">
-            <a
-              href="#shop"
-              className="hidden text-[10px] font-medium tracking-[0.2em] text-white/80 uppercase transition hover:text-white sm:inline-block"
-            >
-              Drop 01
-            </a>
-            <a
-              href="#origin"
-              className="hidden text-[10px] font-medium tracking-[0.2em] text-white/80 uppercase transition hover:text-white sm:inline-block"
-            >
-              Origin
-            </a>
-            <a
-              href="#archive"
-              className="hidden text-[10px] font-medium tracking-[0.2em] text-white/80 uppercase transition hover:text-white sm:inline-block"
-            >
-              Archive
-            </a>
-            <button
-              onClick={openCart}
-              aria-label="Open bag"
-              className="relative flex items-center gap-1.5 text-[10px] font-medium tracking-[0.2em] text-white uppercase transition hover:opacity-80"
-            >
-              <ShoppingBag className="h-3.5 w-3.5 stroke-[1.75]" />
-              <span>BAG{totalCount > 0 ? ` (${totalCount})` : ""}</span>
-            </button>
-          </div>
-        </nav>
-
-        <div
-          id="top"
-          className="relative aspect-[16/10] w-full max-h-[82vh] min-h-[420px] sm:aspect-[16/9]"
-        >
+      <header id="top" className="relative w-full overflow-hidden bg-[#1b1a18]">
+        {/* Hero Architectural Studio Image (replaceable from /admin -> All Site Images) */}
+        <div className="relative aspect-[16/9] w-full max-h-[86vh] min-h-[420px]">
           <img
             src={product.siteImages.heroStudio}
             alt="Dirty Organics concrete studio with pigment-dyed crewnecks in dappled sunlight"
             className="h-full w-full object-cover object-center"
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
+
+          {/* Signature floating thin black horizontal band inset from top edge */}
+          <nav className="absolute inset-x-0 top-[5.2%] z-20 flex h-[22px] items-center justify-between bg-black/92 px-6 sm:h-[26px] md:h-[28px] md:px-11">
+            <a
+              href="#top"
+              className="font-display text-[17px] leading-none font-normal tracking-[0.06em] text-white uppercase sm:text-[21px] md:text-[24px]"
+            >
+              DIRTY ORGANICS
+            </a>
+
+            <button
+              onClick={openCart}
+              aria-label="Open bag"
+              className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-white/85 uppercase transition hover:text-white"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 stroke-[1.6]" />
+              {totalCount > 0 && <span>({totalCount})</span>}
+            </button>
+          </nav>
         </div>
       </header>
 
