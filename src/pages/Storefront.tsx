@@ -25,6 +25,7 @@ export function Storefront() {
     DEFAULT_PRODUCT.variants[0].id
   );
   const [selectedSize, setSelectedSize] = useState<GarmentSize>("L");
+  const [showBackMobile, setShowBackMobile] = useState(false);
   const [openAccordion, setOpenAccordion] = useState<AccordionKey | null>(null);
   const [scienceOpen, setScienceOpen] = useState(false);
   const [archiveModalOpen, setArchiveModalOpen] = useState(false);
@@ -159,14 +160,38 @@ export function Storefront() {
         =================================================================== */}
         <section id="shop" className="w-full bg-white px-6 pt-12 pb-12 md:px-12 md:pt-14">
           <div className="mx-auto grid max-w-[1220px] grid-cols-1 items-center gap-10 md:grid-cols-12 md:gap-12">
-            {/* Left: Large Commanding Isolated Crewneck Flat-Lay */}
+            {/* Left: Large Commanding Isolated Crewneck Flat-Lay (Hover / Tap for Back View) */}
             <div className="flex items-center justify-center md:col-span-7">
-              <div className="relative aspect-[5/4] w-full max-w-[680px] bg-white">
+              <div
+                onClick={() => {
+                  if (activeVariant.backImage) setShowBackMobile((v) => !v);
+                }}
+                className={`group relative aspect-[5/4] w-full max-w-[680px] bg-white ${
+                  activeVariant.backImage ? "cursor-pointer" : ""
+                }`}
+              >
                 <img
                   src={activeVariant.image}
-                  alt={`${product.name} in ${activeVariant.name}`}
-                  className="h-full w-full object-contain mix-blend-multiply transition-opacity duration-300"
+                  alt={`${product.name} in ${activeVariant.name} — Front`}
+                  className={`h-full w-full object-contain mix-blend-multiply transition-opacity duration-300 ${
+                    activeVariant.backImage
+                      ? showBackMobile
+                        ? "opacity-0 group-hover:opacity-0"
+                        : "opacity-100 group-hover:opacity-0"
+                      : "opacity-100"
+                  }`}
                 />
+                {activeVariant.backImage && (
+                  <img
+                    src={activeVariant.backImage}
+                    alt={`${product.name} in ${activeVariant.name} — Back`}
+                    className={`absolute inset-0 h-full w-full object-contain mix-blend-multiply transition-opacity duration-300 ${
+                      showBackMobile
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-100"
+                    }`}
+                  />
+                )}
               </div>
             </div>
 

@@ -16,6 +16,7 @@ export interface ColorVariant {
   swatchImage: string;
   swatchGradient: string;
   image: string;
+  backImage?: string;
   detailImages?: [string, string, string];
   sizeInventory: SizeInventory;
   totalQuantity: number; // Sum of S+M+L+XL totals (e.g. 200)

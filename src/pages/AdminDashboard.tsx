@@ -202,6 +202,30 @@ export function AdminDashboard() {
     }
   };
 
+  const handleUploadVariantBackImage = async (variantId: string, file: File) => {
+    const slotId = `variant-${variantId}-back`;
+    setUploadingSlot(slotId);
+    try {
+      const url = await uploadStoreImage(file, slotId);
+      updateProductDraft((prev) => ({
+        ...prev,
+        variants: prev.variants.map((v) =>
+          v.id === variantId ? { ...v, backImage: url } : v
+        ),
+      }));
+      showToast("ok", "Back mockup uploaded. Click Save Changes to publish.");
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error
+          ? `Upload failed: ${err.message}`
+          : "Upload failed — check Firebase Storage permissions."
+      );
+    } finally {
+      setUploadingSlot(null);
+    }
+  };
+
   const handleUploadVariantSwatchImage = async (variantId: string, file: File) => {
     const slotId = `variant-${variantId}-swatch`;
     setUploadingSlot(slotId);
@@ -759,43 +783,97 @@ export function AdminDashboard() {
                       className="flex flex-col justify-between border border-neutral-200 bg-white p-5"
                     >
                       <div className="flex items-start gap-4">
-                        {/* Hover-to-Replace Garment Flat-Lay Mockup Thumbnail */}
-                        <label
-                          title="Click to replace main mockup"
-                          className="group relative h-24 w-24 shrink-0 cursor-pointer overflow-hidden border border-neutral-200 bg-neutral-50 p-1.5"
-                        >
-                          <img
-                            src={variant.image}
-                            alt={variant.name}
-                            className="h-full w-full object-contain mix-blend-multiply transition group-hover:scale-105"
-                          />
-                          <span
-                            className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/65 text-[9px] font-semibold tracking-[0.14em] text-white uppercase transition ${
-                              isUploading
-                                ? "opacity-100"
-                                : "opacity-0 group-hover:opacity-100"
-                            }`}
+                        {/* Front & Back Hover-to-Replace Mockup Thumbnails */}
+                        <div className="flex shrink-0 items-center gap-2">
+                          <label
+                            title="Click to replace FRONT mockup"
+                            className="group relative h-24 w-20 cursor-pointer overflow-hidden border border-neutral-200 bg-neutral-50 p-1"
                           >
-                            {isUploading ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                            <img
+                              src={variant.image}
+                              alt={`${variant.name} front`}
+                              className="h-full w-full object-contain mix-blend-multiply transition group-hover:scale-105"
+                            />
+                            <span className="pointer-events-none absolute right-0 bottom-0 left-0 bg-black/75 py-0.5 text-center text-[7.5px] font-bold tracking-[0.14em] text-white uppercase">
+                              Front
+                            </span>
+                            <span
+                              className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/70 text-[8.5px] font-semibold tracking-[0.12em] text-white uppercase transition ${
+                                isUploading
+                                  ? "opacity-100"
+                                  : "opacity-0 group-hover:opacity-100"
+                              }`}
+                            >
+                              {isUploading ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <>
+                                  <Upload className="h-3.5 w-3.5" />
+                                  Front
+                                </>
+                              )}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleUploadVariantImage(variant.id, file);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+
+                          <label
+                            title="Click to upload/replace BACK mockup (shown on hover)"
+                            className="group relative flex h-24 w-20 cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-neutral-300 bg-neutral-50 p-1 transition hover:border-black"
+                          >
+                            {variant.backImage ? (
+                              <img
+                                src={variant.backImage}
+                                alt={`${variant.name} back`}
+                                className="h-full w-full object-contain mix-blend-multiply transition group-hover:scale-105"
+                              />
                             ) : (
-                              <>
+                              <div className="flex flex-col items-center text-center text-neutral-400">
                                 <Upload className="h-3.5 w-3.5" />
-                                Replace
-                              </>
+                                <span className="mt-1 text-[8px] font-semibold tracking-[0.1em] uppercase">
+                                  Add Back
+                                </span>
+                              </div>
                             )}
-                          </span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleUploadVariantImage(variant.id, file);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
+                            <span className="pointer-events-none absolute right-0 bottom-0 left-0 bg-black/75 py-0.5 text-center text-[7.5px] font-bold tracking-[0.14em] text-white uppercase">
+                              Back
+                            </span>
+                            <span
+                              className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/70 text-[8.5px] font-semibold tracking-[0.12em] text-white uppercase transition ${
+                                uploadingSlot === `variant-${variant.id}-back`
+                                  ? "opacity-100"
+                                  : "opacity-0 group-hover:opacity-100"
+                              }`}
+                            >
+                              {uploadingSlot === `variant-${variant.id}-back` ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <>
+                                  <Upload className="h-3.5 w-3.5" />
+                                  Back
+                                </>
+                              )}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleUploadVariantBackImage(variant.id, file);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                        </div>
 
                         <div className="min-w-0 flex-1 space-y-2.5">
                           <div className="flex items-center gap-2">
