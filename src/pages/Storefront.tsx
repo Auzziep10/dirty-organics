@@ -51,13 +51,6 @@ export function Storefront() {
     activeVariant.soldCount + 1
   );
 
-  // Total live remaining across the active colorway or full drop
-  const totalDropPieces = product.variants.reduce((sum, v) => sum + v.totalQuantity, 0);
-  const totalDropRemaining = product.variants.reduce(
-    (sum, v) => sum + Math.max(0, v.totalQuantity - v.soldCount),
-    0
-  );
-
   const toggleAccordion = (key: AccordionKey) => {
     setOpenAccordion((prev) => (prev === key ? null : key));
   };
@@ -425,16 +418,24 @@ export function Storefront() {
               </div>
             </div>
 
-            {/* Centered Live Edition Counter */}
+            {/* Centered Edition Counter (reflects selected colorway quantity) */}
             <div className="mx-auto max-w-md py-14 text-center md:py-16">
-              <p className="text-[9px] font-semibold tracking-[0.26em] text-neutral-400 uppercase">
-                LIVE DROP REMAINING · {totalDropPieces} TOTAL PIECES
+              <p className="text-[10.5px] font-normal tracking-[0.02em] text-[#444444]">
+                DIRTY ORGANICS - Batch No. 001
               </p>
-              <p className="font-display mt-2 text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                {totalDropRemaining}
+              <p className="font-display mt-2 text-[36px] leading-none font-extrabold tracking-[-0.02em] text-black sm:text-[42px]">
+                {activeVariant.totalQuantity}
               </p>
-              <p className="mt-2.5 text-[11px] leading-[1.7] text-neutral-500">
-                {product.editionCaption}
+              <p className="mt-2 text-[10.5px] font-bold tracking-[0.03em] text-black uppercase">
+                LIMITED BY DESIGN
+              </p>
+              <p className="mt-3 text-[11px] leading-[1.6] text-[#555555]">
+                We believe in making fewer things, better.
+                <br />
+                Individually numbered.&nbsp;&nbsp;Intentionally limited.
+              </p>
+              <p className="mt-3.5 text-[11px] font-bold text-black">
+                Made in small batches.&nbsp;&nbsp;Never in excess.
               </p>
             </div>
           </div>
@@ -446,8 +447,8 @@ export function Storefront() {
         =================================================================== */}
         <section id="origin" className="w-full bg-black text-white">
           <div className="mx-auto max-w-xl px-6 py-16 text-center md:py-20">
-            <p className="text-[9px] font-medium tracking-[0.28em] text-neutral-500 uppercase">
-              01 · THE ORIGIN
+            <p className="text-[10px] font-normal tracking-[0.08em] text-neutral-300">
+              DIRTY ORGANICS x SOUTHERN GROWN
             </p>
             <h2 className="font-display mt-3 text-lg font-bold tracking-[0.1em] text-white uppercase sm:text-xl">
               IT ALL BEGINS IN THE DIRT.
