@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, ShoppingBag, User as UserIcon } from "lucide-react";
-import { DEFAULT_ARCHIVE, DEFAULT_PRODUCT, MINERAL_DYES } from "../data/defaultStore";
+import { DEFAULT_ARCHIVE, DEFAULT_PRODUCT } from "../data/defaultStore";
 import { subscribeToArchive, subscribeToPrimaryProduct } from "../lib/storeService";
 import { ArchiveEntry, GarmentSize, Product } from "../types/store";
 import { useAuth } from "../context/AuthContext";
@@ -498,8 +498,8 @@ export function Storefront() {
             5. RAW MINERAL DYES FEATURE — "COLOR, UNEARTHED." (WHITE 2-COLUMN SPLIT)
         =================================================================== */}
         <section className="w-full bg-white px-6 py-16 md:px-12 md:py-24">
-          <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-center gap-12 md:grid-cols-12">
-            <div className="max-w-[360px] md:col-span-5">
+          <div className="mx-auto grid max-w-[1220px] grid-cols-1 items-center gap-12 md:grid-cols-12">
+            <div className="max-w-[380px] md:col-span-5">
               <p className="text-[10px] font-normal tracking-[0.04em] text-[#555555] uppercase">
                 {product.siteCopy.dyeEyebrow}
               </p>
@@ -544,33 +544,11 @@ export function Storefront() {
             </div>
 
             <div className="md:col-span-7">
-              <div className="mx-auto max-w-[540px]">
-                <img
-                  src={product.siteImages.mineralDyes}
-                  alt="Five vertical piles of raw natural mineral earth pigment powders"
-                  className="aspect-[4/3] w-full object-contain mix-blend-multiply"
-                />
-
-                <div className="mt-6 grid grid-cols-5 gap-2 px-2 sm:px-6">
-                  {MINERAL_DYES.map((dye) => (
-                    <div key={dye.id} className="flex flex-col items-center gap-2.5">
-                      <div className="flex flex-col items-center">
-                        <span
-                          className="h-9 w-9 rounded-full shadow-[0_6px_12px_rgba(0,0,0,0.12)] sm:h-10 sm:w-10"
-                          style={{ background: dye.swatchGradient }}
-                        />
-                        <span
-                          className="mt-1.5 h-[3px] w-6 rounded-full opacity-35 blur-[1px]"
-                          style={{ backgroundColor: dye.hex }}
-                        />
-                      </div>
-                      <span className="text-center text-[8px] font-semibold tracking-[0.06em] text-[#333333] uppercase">
-                        {dye.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <img
+                src={product.siteImages.mineralDyes}
+                alt="Five vertical piles of raw natural mineral earth pigment powders and swatches"
+                className="block h-auto w-full object-contain mix-blend-multiply"
+              />
             </div>
           </div>
         </section>
