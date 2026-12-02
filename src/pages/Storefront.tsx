@@ -121,11 +121,11 @@ export function Storefront() {
         {/* ===================================================================
             2. PRODUCT SHOWCASE / LIVE SERIALIZED BUY BOX (PURE WHITE)
         =================================================================== */}
-        <section id="shop" className="w-full bg-white px-6 pt-16 pb-12 md:px-10 md:pt-20">
-          <div className="mx-auto grid max-w-[1040px] grid-cols-1 items-start gap-10 md:grid-cols-12 md:gap-12">
-            {/* Left: Large Isolated Crewneck Flat-Lay */}
-            <div className="flex items-center justify-center md:col-span-6 md:pt-6">
-              <div className="relative aspect-[4/3] w-full max-w-[520px] bg-white">
+        <section id="shop" className="w-full bg-white px-6 pt-12 pb-12 md:px-12 md:pt-14">
+          <div className="mx-auto grid max-w-[1220px] grid-cols-1 items-center gap-10 md:grid-cols-12 md:gap-12">
+            {/* Left: Large Commanding Isolated Crewneck Flat-Lay */}
+            <div className="flex items-center justify-center md:col-span-7">
+              <div className="relative aspect-[5/4] w-full max-w-[680px] bg-white">
                 <img
                   src={activeVariant.image}
                   alt={`${product.name} in ${activeVariant.name}`}
@@ -134,20 +134,20 @@ export function Storefront() {
               </div>
             </div>
 
-            {/* Right: Exact Reference Buy Box with Montserrat Typography, Textured Ring Swatches, Accordions, Size Squares & Live Piece Number */}
-            <div className="md:col-span-6">
-              <p className="text-[11px] font-normal tracking-[0.04em] text-[#555555] uppercase">
+            {/* Right: Compact Precision Buy Box matching Reference Viewport Fit */}
+            <div className="mx-auto w-full max-w-[400px] md:col-span-5 md:mx-0">
+              <p className="text-[9px] font-normal tracking-[0.04em] text-[#666666] uppercase">
                 {product.eyebrow}
               </p>
-              <h1 className="font-display mt-2 text-[28px] leading-[1.08] font-extrabold tracking-[-0.01em] text-black uppercase sm:text-[34px]">
+              <h1 className="font-display mt-1 text-[22px] leading-[1.08] font-extrabold tracking-[-0.01em] text-black uppercase sm:text-[25px]">
                 {product.name}
               </h1>
-              <p className="mt-2.5 text-[13.5px] font-bold tracking-[0.005em] text-black whitespace-pre-wrap">
+              <p className="mt-1.5 text-[11px] font-bold tracking-[0.005em] text-black whitespace-pre-wrap">
                 {product.subtitle}
               </p>
 
-              {/* 4 Circular Macro French-Terry Swatches with 5px Color-Matched Rings & Soft Active Glow */}
-              <div className="mt-7 grid max-w-[420px] grid-cols-4 gap-3 sm:gap-4">
+              {/* 4 Circular Macro French-Terry Swatches with 4px Color-Matched Rings & Soft Active Glow */}
+              <div className="mt-5 grid grid-cols-4 gap-3">
                 {product.variants.map((variant) => {
                   const isActive = variant.id === activeVariant.id;
                   const variantSoldOut = variant.soldCount >= variant.totalQuantity;
@@ -156,18 +156,18 @@ export function Storefront() {
                       key={variant.id}
                       type="button"
                       onClick={() => setSelectedVariantId(variant.id)}
-                      className="group flex flex-col items-center gap-3"
+                      className="group flex flex-col items-center gap-2"
                       aria-label={`Select color ${variant.name}`}
                       aria-pressed={isActive}
                     >
                       <span
-                        className={`relative flex h-[70px] w-[70px] items-center justify-center overflow-hidden rounded-full transition duration-300 sm:h-[82px] sm:w-[82px] ${
+                        className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full transition duration-300 sm:h-[66px] sm:w-[66px] ${
                           isActive
-                            ? "shadow-[0_6px_26px_rgba(0,0,0,0.32)] scale-[1.02]"
-                            : "hover:shadow-[0_4px_16px_rgba(0,0,0,0.14)]"
+                            ? "shadow-[0_6px_22px_rgba(0,0,0,0.32)] scale-[1.02]"
+                            : "hover:shadow-[0_4px_14px_rgba(0,0,0,0.14)]"
                         }`}
                         style={{
-                          border: `5px solid ${variant.ringColor || variant.hex}`,
+                          border: `4px solid ${variant.ringColor || variant.hex}`,
                         }}
                       >
                         <img
@@ -179,7 +179,7 @@ export function Storefront() {
                         />
                       </span>
                       <span
-                        className={`text-[10px] font-semibold tracking-[0.04em] uppercase transition sm:text-[10.5px] ${
+                        className={`text-[8.5px] font-semibold tracking-[0.04em] uppercase transition ${
                           isActive
                             ? "text-black"
                             : "text-[#222222] group-hover:text-black"
@@ -192,8 +192,8 @@ export function Storefront() {
                 })}
               </div>
 
-              {/* Editorial Copy Block matching Image 2 */}
-              <div className="mt-7 space-y-3.5 text-[13px] leading-[1.6] text-[#2b2b2b]">
+              {/* Editorial Copy Block */}
+              <div className="mt-5 space-y-2.5 text-[10.5px] leading-[1.55] text-[#333333]">
                 <p>{product.description}</p>
                 <p>
                   Intentionally oversized. Individually numbered.{" "}
@@ -206,24 +206,24 @@ export function Storefront() {
                 </p>
               </div>
 
-              {/* 4 Expandable Accordion Rows matching Image 2 */}
-              <div className="mt-6 divide-y divide-neutral-400 border-t border-b border-neutral-400">
+              {/* 4 Expandable Accordion Rows */}
+              <div className="mt-5 divide-y divide-neutral-300 border-t border-b border-neutral-300">
                 {/* DETAILS */}
                 <div>
                   <button
                     type="button"
                     onClick={() => toggleAccordion("details")}
-                    className="flex w-full items-center justify-between py-3 text-left text-[10px] font-medium tracking-[0.14em] text-neutral-700 uppercase transition hover:text-black"
+                    className="flex w-full items-center justify-between py-2.5 text-left text-[8.5px] font-medium tracking-[0.06em] text-neutral-600 uppercase transition hover:text-black"
                   >
                     <span>DETAILS</span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 stroke-[1.4] text-neutral-500 transition-transform ${
+                      className={`h-3 w-3 stroke-[1.4] text-neutral-500 transition-transform ${
                         openAccordion === "details" ? "rotate-180" : ""
                       }`}
                     />
                   </button>
                   {openAccordion === "details" && (
-                    <div className="pb-3.5 text-[11.5px] leading-relaxed text-neutral-600">
+                    <div className="pb-3 text-[10.5px] leading-relaxed text-neutral-600">
                       100% American-grown regenerative organic cotton. Heavyweight 500 GSM
                       reverse-knit French terry with exterior looped texture, reinforced
                       flatlock seams, heavy 2×2 ribbed collar/cuffs/hem, and an individually
@@ -237,17 +237,17 @@ export function Storefront() {
                   <button
                     type="button"
                     onClick={() => toggleAccordion("sizeFit")}
-                    className="flex w-full items-center justify-between py-3 text-left text-[10px] font-medium tracking-[0.14em] text-neutral-700 uppercase transition hover:text-black"
+                    className="flex w-full items-center justify-between py-2.5 text-left text-[8.5px] font-medium tracking-[0.06em] text-neutral-600 uppercase transition hover:text-black"
                   >
                     <span>SIZE &amp; FIT</span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 stroke-[1.4] text-neutral-500 transition-transform ${
+                      className={`h-3 w-3 stroke-[1.4] text-neutral-500 transition-transform ${
                         openAccordion === "sizeFit" ? "rotate-180" : ""
                       }`}
                     />
                   </button>
                   {openAccordion === "sizeFit" && (
-                    <div className="pb-3.5 text-[11.5px] leading-relaxed text-neutral-600">
+                    <div className="pb-3 text-[10.5px] leading-relaxed text-neutral-600">
                       Intentionally oversized boxy cut with dropped shoulders and structured
                       drape. Pre-shrunk during our mineral dye bath. Choose your standard
                       size for the intended silhouette, or size down for a closer fit.
@@ -260,17 +260,17 @@ export function Storefront() {
                   <button
                     type="button"
                     onClick={() => toggleAccordion("care")}
-                    className="flex w-full items-center justify-between py-3 text-left text-[10px] font-medium tracking-[0.14em] text-neutral-700 uppercase transition hover:text-black"
+                    className="flex w-full items-center justify-between py-2.5 text-left text-[8.5px] font-medium tracking-[0.06em] text-neutral-600 uppercase transition hover:text-black"
                   >
                     <span>CARE</span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 stroke-[1.4] text-neutral-500 transition-transform ${
+                      className={`h-3 w-3 stroke-[1.4] text-neutral-500 transition-transform ${
                         openAccordion === "care" ? "rotate-180" : ""
                       }`}
                     />
                   </button>
                   {openAccordion === "care" && (
-                    <div className="pb-3.5 text-[11.5px] leading-relaxed text-neutral-600">
+                    <div className="pb-3 text-[10.5px] leading-relaxed text-neutral-600">
                       Machine wash cold separately with mild natural detergent. Lay flat or
                       hang dry in shade. Mineral pigments naturally evolve and soften with
                       each wash.
@@ -283,20 +283,20 @@ export function Storefront() {
                   <button
                     type="button"
                     onClick={() => toggleAccordion("sizeChart")}
-                    className="flex w-full items-center justify-between py-3 text-left text-[10px] font-medium tracking-[0.14em] text-neutral-700 uppercase transition hover:text-black"
+                    className="flex w-full items-center justify-between py-2.5 text-left text-[8.5px] font-medium tracking-[0.06em] text-neutral-600 uppercase transition hover:text-black"
                   >
                     <span>SIZE CHART</span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 stroke-[1.4] text-neutral-500 transition-transform ${
+                      className={`h-3 w-3 stroke-[1.4] text-neutral-500 transition-transform ${
                         openAccordion === "sizeChart" ? "rotate-180" : ""
                       }`}
                     />
                   </button>
                   {openAccordion === "sizeChart" && (
-                    <div className="pb-4">
-                      <table className="w-full border-collapse text-left text-[11px]">
+                    <div className="pb-3">
+                      <table className="w-full border-collapse text-left text-[10px]">
                         <thead>
-                          <tr className="border-b border-neutral-300 text-[9px] tracking-[0.16em] text-neutral-500 uppercase">
+                          <tr className="border-b border-neutral-300 text-[8.5px] tracking-[0.12em] text-neutral-500 uppercase">
                             <th className="py-1.5">Size</th>
                             <th className="py-1.5">Chest</th>
                             <th className="py-1.5">Length</th>
@@ -321,10 +321,10 @@ export function Storefront() {
                 </div>
               </div>
 
-              {/* Square Size Boxes (S M L XL) + Wide Pill CTA ("ACQUIRE YOUR PIECE") */}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              {/* Square Size Boxes (S M L XL) + Compact Pill CTA ("ACQUIRE YOUR PIECE") */}
+              <div className="mt-4 flex items-center justify-between gap-2.5">
                 <div
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-1.5"
                   role="radiogroup"
                   aria-label="Select garment size"
                 >
@@ -337,7 +337,7 @@ export function Storefront() {
                         disabled={isSoldOut}
                         onClick={() => setSelectedSize(size)}
                         aria-pressed={isSelected}
-                        className={`flex h-11 w-11 items-center justify-center rounded-[3px] border text-[11px] font-medium transition ${
+                        className={`flex h-[34px] w-[42px] items-center justify-center rounded-[3px] border text-[9.5px] font-medium transition ${
                           isSoldOut
                             ? "cursor-not-allowed border-neutral-200 text-neutral-300"
                             : isSelected
@@ -355,30 +355,30 @@ export function Storefront() {
                   type="button"
                   disabled={isSoldOut}
                   onClick={handleAcquirePiece}
-                  className={`flex-1 min-w-[180px] rounded-full py-3.5 px-6 text-[10px] font-medium tracking-[0.18em] uppercase transition ${
+                  className={`flex-1 max-w-[170px] rounded-full py-2.5 px-4 text-[8.5px] font-medium tracking-[0.1em] uppercase transition ${
                     isSoldOut
                       ? "cursor-not-allowed bg-neutral-200 text-neutral-500"
-                      : "bg-[#1c1c1c] text-white hover:bg-black active:scale-[0.99]"
+                      : "bg-[#1f1f1f] text-white hover:bg-black active:scale-[0.99]"
                   }`}
                 >
                   {isSoldOut ? "EDITION SOLD OUT" : "ACQUIRE YOUR PIECE"}
                 </button>
               </div>
 
-              {/* Bottom Live Serialized Garment Number & Price Row matching Image 2 */}
-              <div className="mt-5 flex items-end justify-between gap-4">
+              {/* Bottom Live Serialized Garment Number & Price Row */}
+              <div className="mt-3.5 flex items-end justify-between gap-4">
                 <div>
-                  <p className="text-[9px] font-medium tracking-[0.12em] text-neutral-500 uppercase">
+                  <p className="text-[7.5px] font-medium tracking-[0.04em] text-[#555555] uppercase">
                     INDIVIDUALLY NUMBERED. LIMITED PRODUCTION.
                   </p>
-                  <p className="font-display mt-1 text-[17px] font-medium tracking-tight text-black">
+                  <p className="font-display mt-0.5 text-[13.5px] font-semibold tracking-tight text-black">
                     ${product.price}
                     {product.currency}
                   </p>
                 </div>
 
                 <div className="text-right">
-                  <p className="inline-flex items-center justify-end gap-1.5 text-[9px] font-medium tracking-[0.12em] text-neutral-500 uppercase">
+                  <p className="inline-flex items-center justify-end gap-1.5 text-[7.5px] font-medium tracking-[0.04em] text-[#555555] uppercase">
                     {!isSoldOut && (
                       <span
                         className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"
@@ -387,7 +387,7 @@ export function Storefront() {
                     )}
                     <span>{activeVariant.name}</span>
                   </p>
-                  <p className="font-display mt-1 text-[17px] font-medium tracking-tight text-black">
+                  <p className="font-display mt-0.5 text-[13.5px] font-medium tracking-tight text-black">
                     {isSoldOut
                       ? `SOLD OUT (${activeVariant.totalQuantity} of ${activeVariant.totalQuantity})`
                       : `${nextPieceNumber} of ${activeVariant.totalQuantity}`}
@@ -400,7 +400,7 @@ export function Storefront() {
           {/* =================================================================
               3. 3-COLUMN PRODUCT DETAIL GALLERY + LIVE EDITION COUNTER
           ================================================================= */}
-          <div className="mx-auto mt-14 max-w-[1040px]">
+          <div className="mx-auto mt-12 max-w-[1220px]">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="aspect-[3/4] overflow-hidden bg-[#eaeaea]">
                 <img
