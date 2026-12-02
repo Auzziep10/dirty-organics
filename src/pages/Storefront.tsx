@@ -156,17 +156,20 @@ export function Storefront() {
               </div>
             </div>
 
-            {/* Right: Exact Reference Buy Box with Accordions, Size Squares & Live Piece Number */}
+            {/* Right: Exact Reference Buy Box with Montserrat Typography, Textured Ring Swatches, Accordions, Size Squares & Live Piece Number */}
             <div className="md:col-span-6">
-              <p className="text-[9px] font-semibold tracking-[0.24em] text-neutral-400 uppercase">
+              <p className="text-[11px] font-normal tracking-[0.04em] text-[#555555] uppercase">
                 {product.eyebrow}
               </p>
-              <h1 className="font-display mt-1.5 text-xl font-bold tracking-[0.04em] text-black uppercase sm:text-2xl">
+              <h1 className="font-display mt-2 text-[28px] leading-[1.08] font-extrabold tracking-[-0.01em] text-black uppercase sm:text-[34px]">
                 {product.name}
               </h1>
+              <p className="mt-2.5 text-[13.5px] font-bold tracking-[0.005em] text-black whitespace-pre-wrap">
+                {product.subtitle}
+              </p>
 
-              {/* 4 Circular Textured Fabric Swatches */}
-              <div className="mt-5 flex items-center gap-4">
+              {/* 4 Circular Macro French-Terry Swatches with 5px Color-Matched Rings & Soft Active Glow */}
+              <div className="mt-7 grid max-w-[420px] grid-cols-4 gap-3 sm:gap-4">
                 {product.variants.map((variant) => {
                   const isActive = variant.id === activeVariant.id;
                   const variantSoldOut = variant.soldCount >= variant.totalQuantity;
@@ -175,29 +178,33 @@ export function Storefront() {
                       key={variant.id}
                       type="button"
                       onClick={() => setSelectedVariantId(variant.id)}
-                      className="group flex flex-col items-center gap-1.5"
+                      className="group flex flex-col items-center gap-3"
                       aria-label={`Select color ${variant.name}`}
                       aria-pressed={isActive}
                     >
                       <span
-                        className={`relative flex h-10 w-10 items-center justify-center rounded-full p-[2px] transition ${
+                        className={`relative flex h-[70px] w-[70px] items-center justify-center overflow-hidden rounded-full transition duration-300 sm:h-[82px] sm:w-[82px] ${
                           isActive
-                            ? "ring-1 ring-black ring-offset-2"
-                            : "ring-1 ring-transparent hover:ring-neutral-300 hover:ring-offset-2"
+                            ? "shadow-[0_6px_26px_rgba(0,0,0,0.32)] scale-[1.02]"
+                            : "hover:shadow-[0_4px_16px_rgba(0,0,0,0.14)]"
                         }`}
+                        style={{
+                          border: `5px solid ${variant.ringColor || variant.hex}`,
+                        }}
                       >
-                        <span
-                          className={`h-full w-full rounded-full border border-black/10 shadow-inner ${
+                        <img
+                          src={variant.swatchImage}
+                          alt={`${variant.label} French terry fabric texture`}
+                          className={`h-full w-full object-cover ${
                             variantSoldOut ? "opacity-40" : ""
                           }`}
-                          style={{ background: variant.swatchGradient }}
                         />
                       </span>
                       <span
-                        className={`text-[8px] font-semibold tracking-[0.18em] uppercase transition ${
+                        className={`text-[10px] font-semibold tracking-[0.04em] uppercase transition sm:text-[10.5px] ${
                           isActive
                             ? "text-black"
-                            : "text-neutral-400 group-hover:text-neutral-700"
+                            : "text-[#222222] group-hover:text-black"
                         }`}
                       >
                         {variant.label}
@@ -208,15 +215,15 @@ export function Storefront() {
               </div>
 
               {/* Editorial Copy Block matching Image 2 */}
-              <div className="mt-6 space-y-3 text-[12.5px] leading-[1.65] text-neutral-700">
+              <div className="mt-7 space-y-3.5 text-[13px] leading-[1.6] text-[#2b2b2b]">
                 <p>{product.description}</p>
                 <p>
                   Intentionally oversized. Individually numbered.{" "}
-                  <strong className="font-semibold text-black">
+                  <strong className="font-bold text-black">
                     Limited to {activeVariant.totalQuantity} pieces.
                   </strong>
                 </p>
-                <p className="font-semibold text-black">
+                <p className="font-bold text-black">
                   Made in small batches. Never in excess.
                 </p>
               </div>

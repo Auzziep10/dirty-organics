@@ -11,7 +11,7 @@ export function ArchiveSubmitModal({ isOpen, onClose }: ArchiveSubmitModalProps)
   const [pieceNumber, setPieceNumber] = useState("#");
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
-  const [colorway, setColorway] = useState("Ash");
+  const [colorway, setColorway] = useState("Coal");
   const [imageUrl, setImageUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -146,10 +146,10 @@ export function ArchiveSubmitModal({ isOpen, onClose }: ArchiveSubmitModalProps)
                   onChange={(e) => setColorway(e.target.value)}
                   className="mt-1 w-full border-b border-neutral-300 bg-transparent py-1.5 text-sm outline-none focus:border-black"
                 >
-                  <option value="Ash">Ash</option>
-                  <option value="Sand">Raw Sand</option>
-                  <option value="Slate">Mineral Slate</option>
-                  <option value="Stone">Chalk Stone</option>
+                  <option value="Coal">Coal</option>
+                  <option value="Bone">Bone</option>
+                  <option value="Atlantic">Atlantic</option>
+                  <option value="Light Smoke">Light Smoke</option>
                 </select>
               </div>
             </div>

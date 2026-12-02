@@ -5,6 +5,8 @@ export interface ColorVariant {
   name: string; // e.g., "MINERAL INFUSED COAL"
   label: string; // e.g., "COAL"
   hex: string;
+  ringColor: string;
+  swatchImage: string;
   swatchGradient: string;
   image: string;
   totalQuantity: number; // Total pieces in this color's drop (e.g. 200)
