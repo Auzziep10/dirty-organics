@@ -22,6 +22,7 @@ export interface SiteImages {
   mineralDyes: string;
   atelierReverse: string;
   cameraViewfinder: string;
+  cameraScreenPhoto: string;
   lookbook1: string;
   lookbook2: string;
   lookbook3: string;
@@ -71,6 +72,7 @@ export interface SiteCopy {
 
   filmHeading: string;
   filmBody: string;
+  filmBoldLine: string;
   filmCaption: string;
   filmCtaLabel: string;
 

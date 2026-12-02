@@ -592,32 +592,59 @@ export function Storefront() {
         </section>
 
         {/* ===================================================================
-            7. MEDIUM-FORMAT CAMERA FEATURE — "YOU, KEPT ON FILM."
+            7. MEDIUM-FORMAT CAMERA FEATURE — "YOU ARE 1 OF 200."
         =================================================================== */}
-        <section className="w-full bg-white px-6 py-20 text-center md:py-28">
-          <div className="mx-auto max-w-lg">
-            <h2 className="font-display text-lg font-extrabold tracking-[0.04em] text-black uppercase sm:text-xl">
+        <section className="w-full bg-white px-6 py-20 text-center md:py-24">
+          <div className="mx-auto max-w-xl">
+            <h2 className="font-display text-[22px] font-extrabold tracking-[0.02em] text-black uppercase sm:text-[26px]">
               {product.siteCopy.filmHeading}
             </h2>
-            <p className="mt-3 text-[11.5px] leading-[1.7] text-neutral-500">
+            <p className="mt-3 text-[11px] font-normal text-[#555555] whitespace-pre-wrap">
               {product.siteCopy.filmBody}
             </p>
+            <p className="mt-2 text-[11px] font-bold text-black">
+              {product.siteCopy.filmBoldLine}
+            </p>
 
-            <div className="mx-auto my-10 max-w-[340px]">
+            {/* Layered Hasselblad Camera + Swappable Viewfinder Screen Image */}
+            <div className="relative mx-auto my-8 w-full max-w-[362px]">
               <img
                 src={product.siteImages.cameraViewfinder}
-                alt="Overhead vintage Hasselblad medium-format waist-level viewfinder camera showing a portrait in the viewfinder"
-                className="mx-auto w-full object-contain mix-blend-multiply"
+                alt="Overhead vintage Hasselblad medium-format waist-level viewfinder camera"
+                className="block w-full select-none mix-blend-multiply"
               />
+              {/* Swappable photo locked cleanly inside the square waist-level viewfinder glass */}
+              <div
+                className="pointer-events-none absolute overflow-hidden bg-black"
+                style={{
+                  left: "23.2%",
+                  top: "35.94%",
+                  width: "38.4%",
+                  height: "28.8%",
+                }}
+              >
+                <img
+                  src={product.siteImages.cameraScreenPhoto}
+                  alt="Dirty Archive portrait inside camera viewfinder"
+                  className="h-full w-full object-cover"
+                />
+                {/* Authentic Hasselblad ground-glass focusing crosshair overlay for custom uploads */}
+                {product.siteImages.cameraScreenPhoto !== "/images/camera-screen-default.jpg" && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="absolute h-[1px] w-[42%] bg-black/75" />
+                    <span className="absolute h-[42%] w-[1px] bg-black/75" />
+                  </div>
+                )}
+              </div>
             </div>
 
-            <p className="text-[9px] font-semibold tracking-[0.22em] text-neutral-400 uppercase">
+            <p className="text-[11px] font-normal text-[#444444]">
               {product.siteCopy.filmCaption}
             </p>
             <button
               type="button"
               onClick={() => setArchiveModalOpen(true)}
-              className="mt-3.5 rounded-full bg-[#1c1c1c] px-8 py-2.5 text-[10px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-black"
+              className="mt-3.5 rounded-full bg-[#222222] px-7 py-2.5 text-[8.5px] font-medium tracking-[0.08em] text-white uppercase transition hover:bg-black"
             >
               {product.siteCopy.filmCtaLabel}
             </button>

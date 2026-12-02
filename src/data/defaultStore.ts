@@ -8,7 +8,8 @@ export const DEFAULT_SITE_IMAGES: SiteImages = {
   cottonFieldBw: "/images/cotton-field-bw.jpg",
   mineralDyes: "/images/mineral-dyes.jpg",
   atelierReverse: "/images/atelier-reverse.jpg",
-  cameraViewfinder: "/images/camera-viewfinder.jpg",
+  cameraViewfinder: "/images/camera-body.jpg",
+  cameraScreenPhoto: "/images/camera-screen-default.jpg",
   lookbook1: "/images/lookbook-1.jpg",
   lookbook2: "/images/lookbook-2.jpg",
   lookbook3: "/images/lookbook-3.jpg",
@@ -65,11 +66,11 @@ export const DEFAULT_SITE_COPY: SiteCopy = {
   constructionLine3: "Constructed in limited batches.",
   constructionBoldLine: "Nothing hidden. Nothing ordinary.",
 
-  filmHeading: "YOU, KEPT ON FILM.",
-  filmBody:
-    "Every serialized piece in Batch No.001 is an invitation into our permanent visual record. Wear it into the world, capture a frame, and claim your place in the Dirty Organics lookbook.",
-  filmCaption: "ARCHIVE SUBMISSION · BATCH NO.001",
-  filmCtaLabel: "SUBMIT YOURS",
+  filmHeading: "YOU ARE 1 OF 200.",
+  filmBody: "We made it.  You give it life.",
+  filmBoldLine: "Become apart of The Dirty Archive.",
+  filmCaption: "Capture you in the wild.",
+  filmCtaLabel: "LAUNCH THE DIRTY LENS",
 
   archiveEyebrow: "THE COMMUNITY ARCHIVE",
   archiveHeading: "300 PIECES. 300 PERSPECTIVES.",
