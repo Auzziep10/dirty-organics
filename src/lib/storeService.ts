@@ -25,6 +25,7 @@ import {
   CartItem,
   OrderRecord,
   Product,
+  StructuredAddress,
 } from "../types/store";
 
 function mergeProduct(raw?: Partial<Product>): Product {
@@ -189,6 +190,124 @@ export function subscribeToOrders(
       onUpdate([]);
     }
   );
+}
+
+export async function createPendingOrder(input: {
+  items: CartItem[];
+  subtotal: number;
+  customerEmail?: string;
+  customerName?: string;
+}): Promise<{ orderId: string; orderNumber: string }> {
+  const orderNumber = `DO-${Date.now().toString(36).toUpperCase()}`;
+  const docRef = await addDoc(collection(db, COLLECTIONS.orders), {
+    orderNumber,
+    customerEmail: input.customerEmail || "",
+    customerName: input.customerName || "",
+    shippingAddress: "",
+    shipping: null,
+    items: input.items,
+    assignedPieces: [],
+    subtotal: input.subtotal,
+    status: "pending",
+    createdAt: new Date().toISOString(),
+  } satisfies Omit<OrderRecord, "id">);
+
+  return { orderId: docRef.id, orderNumber };
+}
+
+/**
+ * Called after Stripe verifies payment: atomically transitions order pending -> paid
+ * and assigns the exact next serialized garment number(s) per colorway.
+ */
+export async function finalizePaidOrderAndAssignPieces(input: {
+  orderId: string;
+  email?: string | null;
+  name?: string | null;
+  amountTotal?: number;
+  currency?: string;
+  stripePaymentIntent?: string | null;
+  shipping?: StructuredAddress | null;
+}): Promise<OrderRecord | null> {
+  const productRef = doc(db, COLLECTIONS.products, DEFAULT_PRODUCT.id);
+  const orderRef = doc(db, COLLECTIONS.orders, input.orderId);
+
+  return runTransaction(db, async (tx) => {
+    const orderSnap = await tx.get(orderRef);
+    if (!orderSnap.exists()) return null;
+    const currentOrder = orderSnap.data() as OrderRecord;
+
+    // Idempotent: if already paid & assigned, just return existing record
+    if (currentOrder.status !== "pending" && currentOrder.assignedPieces?.length > 0) {
+      return { ...currentOrder, id: input.orderId };
+    }
+
+    const prodSnap = await tx.get(productRef);
+    const currentProduct = prodSnap.exists()
+      ? mergeProduct(prodSnap.data() as Partial<Product>)
+      : mergeProduct();
+
+    const updatedVariants = currentProduct.variants.map((v) => ({ ...v }));
+    const pieces: AssignedPiece[] = [];
+
+    for (const item of currentOrder.items) {
+      const variant = updatedVariants.find((v) => v.id === item.variantId);
+      if (!variant) continue;
+      for (let i = 0; i < item.quantity; i++) {
+        variant.soldCount = Math.min(variant.totalQuantity, variant.soldCount + 1);
+        pieces.push({
+          variantId: variant.id,
+          variantName: variant.name,
+          size: item.size,
+          pieceNumber: variant.soldCount,
+          totalForColor: variant.totalQuantity,
+        });
+      }
+    }
+
+    tx.set(
+      productRef,
+      {
+        ...currentProduct,
+        variants: updatedVariants,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+
+    const formattedAddress = input.shipping
+      ? [
+          input.shipping.line1,
+          input.shipping.line2,
+          `${input.shipping.city}, ${input.shipping.state} ${input.shipping.postal_code}`,
+          input.shipping.country !== "US" ? input.shipping.country : "",
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : currentOrder.shippingAddress || "";
+
+    const updateFields: Partial<OrderRecord> = {
+      status: "paid",
+      paidAt: new Date().toISOString(),
+      customerEmail: input.email || currentOrder.customerEmail || "",
+      customerName: input.name || currentOrder.customerName || "",
+      shipping: input.shipping ?? currentOrder.shipping ?? null,
+      shippingAddress: formattedAddress,
+      amountTotal: input.amountTotal ?? currentOrder.subtotal,
+      currency: input.currency || "usd",
+      stripePaymentIntent: input.stripePaymentIntent || undefined,
+      assignedPieces: pieces,
+    };
+
+    tx.update(orderRef, updateFields);
+    return { ...currentOrder, ...updateFields, id: input.orderId };
+  });
+}
+
+export async function updateOrderShipping(
+  orderId: string,
+  shippingData: Partial<OrderRecord>
+): Promise<void> {
+  await updateDoc(doc(db, COLLECTIONS.orders, orderId), shippingData);
 }
 
 export async function updateOrderStatus(

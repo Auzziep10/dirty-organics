@@ -137,14 +137,40 @@ export interface AssignedPiece {
   totalForColor: number;
 }
 
+export interface StructuredAddress {
+  name?: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+}
+
 export interface OrderRecord {
   id?: string;
+  orderNumber?: string;
   customerEmail: string;
   customerName: string;
   shippingAddress: string;
+  shipping?: StructuredAddress | null;
   items: CartItem[];
   assignedPieces: AssignedPiece[];
   subtotal: number;
+  amountTotal?: number;
+  currency?: string;
+  stripePaymentIntent?: string;
+  paidAt?: string;
+  trackingNumber?: string;
+  carrier?: string;
+  service?: string;
+  rateCost?: number;
+  labelUrl?: string;
+  easyPostShipmentId?: string;
+  easyPostTrackerId?: string | null;
+  trackingPublicUrl?: string | null;
+  trackingStatus?: string;
+  trackingStatusLabel?: string;
   status: "pending" | "paid" | "fulfilled";
   createdAt: string;
 }

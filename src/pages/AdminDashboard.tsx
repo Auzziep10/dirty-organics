@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   Check,
+  ExternalLink,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -11,9 +12,12 @@ import {
   Minus,
   Package,
   Plus,
+  Printer,
+  RefreshCw,
   RotateCcw,
   Save,
   Trash2,
+  Truck,
   Type,
   Upload,
   Camera,
@@ -33,6 +37,7 @@ import {
   subscribeToOrders,
   subscribeToPrimaryProduct,
   updateArchiveStatus,
+  updateOrderShipping,
   updateOrderStatus,
   uploadStoreImage,
 } from "../lib/storeService";
@@ -178,6 +183,21 @@ export function AdminDashboard() {
   const [saving, setSaving] = useState(false);
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [easyPostTestMode, setEasyPostTestMode] = useState(false);
+  const [ratesByOrder, setRatesByOrder] = useState<
+    Record<
+      string,
+      Array<{
+        id: string;
+        shipmentId: string;
+        carrier: string;
+        service: string;
+        rate: number;
+        deliveryDays: number | null;
+      }>
+    >
+  >({});
+  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubAuth = onAuthStateChanged(auth, setUser);
@@ -284,6 +304,122 @@ export function AdminDashboard() {
       );
     } finally {
       setUploadingSlot(null);
+    }
+  };
+
+  const handleFetchRates = async (order: OrderRecord) => {
+    if (!order.id) return;
+    if (!order.shipping?.line1 || !order.shipping?.city || !order.shipping?.postal_code) {
+      showToast(
+        "err",
+        "This order needs a structured shipping address from Stripe Checkout before fetching EasyPost rates."
+      );
+      return;
+    }
+    setBusyOrderId(order.id);
+    try {
+      const res = await fetch("/api/easypost/rates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to_address: {
+            name: order.shipping.name || order.customerName,
+            street1: order.shipping.line1,
+            street2: order.shipping.line2,
+            city: order.shipping.city,
+            state: order.shipping.state,
+            zip: order.shipping.postal_code,
+            country: order.shipping.country || "US",
+          },
+          items: order.items,
+          isTest: easyPostTestMode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not fetch EasyPost rates.");
+      setRatesByOrder((prev) => ({ ...prev, [order.id!]: data.rates || [] }));
+      showToast("ok", `Loaded ${(data.rates || []).length} live EasyPost shipping rates.`);
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error ? err.message : "EasyPost rate lookup failed."
+      );
+    } finally {
+      setBusyOrderId(null);
+    }
+  };
+
+  const handleBuyLabel = async (orderId: string, shipmentId: string, rateId: string) => {
+    setBusyOrderId(orderId);
+    try {
+      const res = await fetch("/api/easypost/buy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shipmentId, rateId, isTest: easyPostTestMode }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not purchase EasyPost label.");
+
+      await updateOrderShipping(orderId, {
+        status: "fulfilled",
+        easyPostShipmentId: data.shipmentId,
+        trackingNumber: data.trackingNumber,
+        carrier: data.carrier,
+        service: data.service,
+        rateCost: data.rateCost,
+        labelUrl: data.labelUrl,
+        easyPostTrackerId: data.easyPostTrackerId,
+        trackingPublicUrl: data.trackingPublicUrl,
+        trackingStatus: data.trackingStatus,
+        trackingStatusLabel: data.trackingStatusLabel,
+      });
+
+      setRatesByOrder((prev) => {
+        const next = { ...prev };
+        delete next[orderId];
+        return next;
+      });
+      showToast("ok", `Label purchased (${data.carrier} ${data.service}).`);
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error ? err.message : "EasyPost label purchase failed."
+      );
+    } finally {
+      setBusyOrderId(null);
+    }
+  };
+
+  const handleRefreshTracking = async (order: OrderRecord) => {
+    if (!order.id || !order.trackingNumber) return;
+    setBusyOrderId(order.id);
+    try {
+      const res = await fetch("/api/easypost/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          trackingNumber: order.trackingNumber,
+          carrier: order.carrier,
+          isTest: easyPostTestMode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Tracking refresh failed.");
+
+      await updateOrderShipping(order.id, {
+        trackingStatus: data.trackingStatus,
+        trackingStatusLabel: data.trackingStatusLabel,
+        trackingPublicUrl: data.trackingPublicUrl,
+        easyPostTrackerId: data.easyPostTrackerId,
+      });
+      showToast("ok", `Tracking updated: ${data.trackingStatusLabel}`);
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error ? err.message : "Could not refresh tracking."
+      );
+    } finally {
+      setBusyOrderId(null);
     }
   };
 
@@ -1014,82 +1150,212 @@ export function AdminDashboard() {
         )}
 
         {/* ===================================================================
-            TAB 3: LIVE ORDERS & ASSIGNED PIECE NUMBERS
+            TAB 4: LIVE ORDERS, SERIALIZED NUMBERS & EASYPOST SHIPPING
         =================================================================== */}
         {activeTab === "orders" && (
           <div className="space-y-4">
-            <h2 className="font-display text-xs font-bold tracking-[0.2em] text-black uppercase">
-              SERIALIZED ORDERS ({orders.length})
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-xs font-bold tracking-[0.2em] text-black uppercase">
+                SERIALIZED ORDERS &amp; EASYPOST FULFILLMENT ({orders.length})
+              </h2>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[10px] font-medium tracking-[0.12em] text-neutral-700 uppercase">
+                <input
+                  type="checkbox"
+                  checked={easyPostTestMode}
+                  onChange={(e) => setEasyPostTestMode(e.target.checked)}
+                  className="accent-black"
+                />
+                EasyPost Test Mode
+              </label>
+            </div>
 
             {orders.length === 0 ? (
               <div className="border border-neutral-200 bg-white p-12 text-center text-xs text-neutral-500">
-                No orders yet. When a customer acquires a piece, their assigned garment
-                number (e.g. #44 of 200) will appear here live.
+                No orders yet. When a customer acquires a piece through Stripe Checkout,
+                their assigned garment number (e.g. #44 of 200) and EasyPost shipping
+                controls will appear here live.
               </div>
             ) : (
-              <div className="space-y-3">
-                {orders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="border border-neutral-200 bg-white p-5"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-semibold text-black">
-                          {order.customerName}{" "}
-                          <span className="font-normal text-neutral-500">
-                            · {order.customerEmail}
+              <div className="space-y-4">
+                {orders.map((order) => {
+                  const orderRates = order.id ? ratesByOrder[order.id] : undefined;
+                  const isBusy = busyOrderId === order.id;
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="border border-neutral-200 bg-white p-5"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                          <p className="text-sm font-semibold text-black">
+                            {order.customerName || "Pending Customer"}{" "}
+                            {order.customerEmail && (
+                              <span className="font-normal text-neutral-500">
+                                · {order.customerEmail}
+                              </span>
+                            )}
+                          </p>
+                          <p className="mt-1 text-xs text-neutral-600">
+                            {order.shippingAddress || "Address collected via Stripe Checkout"}
+                          </p>
+                          <p className="mt-1 font-mono text-[10px] text-neutral-400">
+                            {order.orderNumber || order.id} ·{" "}
+                            {new Date(order.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="font-display text-sm font-bold text-black">
+                            ${order.amountTotal ?? order.subtotal}USD
                           </span>
-                        </p>
-                        <p className="mt-1 text-xs text-neutral-600">
-                          {order.shippingAddress}
-                        </p>
-                        <p className="mt-1 font-mono text-[10px] text-neutral-400">
-                          {order.id} · {new Date(order.createdAt).toLocaleString()}
-                        </p>
+                          <select
+                            value={order.status}
+                            onChange={(e) =>
+                              order.id &&
+                              updateOrderStatus(
+                                order.id,
+                                e.target.value as OrderRecord["status"]
+                              )
+                            }
+                            className="border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase outline-none focus:border-black"
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="paid">Paid</option>
+                            <option value="fulfilled">Fulfilled</option>
+                          </select>
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
-                        <span className="font-display text-sm font-bold text-black">
-                          ${order.subtotal}USD
-                        </span>
-                        <select
-                          value={order.status}
-                          onChange={(e) =>
-                            order.id &&
-                            updateOrderStatus(
-                              order.id,
-                              e.target.value as OrderRecord["status"]
-                            )
-                          }
-                          className="border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase outline-none focus:border-black"
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="paid">Paid</option>
-                          <option value="fulfilled">Fulfilled</option>
-                        </select>
+                      {order.assignedPieces && order.assignedPieces.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-200 pt-3">
+                          {order.assignedPieces.map((p, idx) => (
+                            <span
+                              key={`${p.variantId}-${p.pieceNumber}-${idx}`}
+                              className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-[10px] font-medium text-neutral-800"
+                            >
+                              <span className="font-mono font-bold text-emerald-700">
+                                #{p.pieceNumber} of {p.totalForColor}
+                              </span>
+                              <span>{p.variantName}</span>
+                              <span className="text-neutral-500">Size {p.size}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* EasyPost Shipping & Label Section */}
+                      <div className="mt-4 border-t border-neutral-200 pt-3.5">
+                        {order.trackingNumber ? (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] text-emerald-700 uppercase">
+                                <Truck className="h-3 w-3" />
+                                {order.trackingStatusLabel || "Label Created"}
+                              </span>
+                              <span className="font-semibold text-black">
+                                {order.carrier} {order.service}
+                              </span>
+                              <span className="font-mono text-[11px] text-neutral-600">
+                                {order.trackingNumber}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              {order.labelUrl && (
+                                <a
+                                  href={order.labelUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] text-black uppercase transition hover:border-black"
+                                >
+                                  <Printer className="h-3 w-3" />
+                                  Print Label
+                                </a>
+                              )}
+                              {order.trackingPublicUrl && (
+                                <a
+                                  href={order.trackingPublicUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-medium tracking-[0.12em] text-neutral-700 uppercase transition hover:border-black hover:text-black"
+                                >
+                                  Track
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleRefreshTracking(order)}
+                                className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-medium tracking-[0.12em] text-neutral-700 uppercase transition hover:border-black hover:text-black disabled:opacity-50"
+                              >
+                                <RefreshCw
+                                  className={`h-3 w-3 ${isBusy ? "animate-spin" : ""}`}
+                                />
+                                Refresh
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[10px] font-medium tracking-[0.14em] text-neutral-500 uppercase">
+                                EASYPOST SHIPPING
+                              </span>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleFetchRates(order)}
+                                className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3.5 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase transition hover:border-black hover:bg-neutral-50 disabled:opacity-50"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Truck className="h-3 w-3" />
+                                )}
+                                Get EasyPost Rates
+                              </button>
+                            </div>
+
+                            {orderRates && orderRates.length > 0 && (
+                              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {orderRates.slice(0, 6).map((rate) => (
+                                  <div
+                                    key={rate.id}
+                                    className="flex items-center justify-between border border-neutral-200 bg-[#fafafa] px-3 py-2 text-xs"
+                                  >
+                                    <div>
+                                      <p className="font-semibold text-black">
+                                        {rate.carrier} · {rate.service}
+                                      </p>
+                                      <p className="text-[10px] text-neutral-500">
+                                        {rate.deliveryDays
+                                          ? `Est. ${rate.deliveryDays} day(s)`
+                                          : "Standard transit"}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        order.id &&
+                                        handleBuyLabel(order.id, rate.shipmentId, rate.id)
+                                      }
+                                      className="rounded-full bg-[#1c1c1c] px-3.5 py-1 text-[10px] font-semibold tracking-[0.1em] text-white uppercase hover:bg-black disabled:opacity-50"
+                                    >
+                                      Buy · ${rate.rate.toFixed(2)}
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
-
-                    {order.assignedPieces && order.assignedPieces.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-200 pt-3">
-                        {order.assignedPieces.map((p, idx) => (
-                          <span
-                            key={`${p.variantId}-${p.pieceNumber}-${idx}`}
-                            className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-[10px] font-medium text-neutral-800"
-                          >
-                            <span className="font-mono font-bold text-emerald-700">
-                              #{p.pieceNumber} of {p.totalForColor}
-                            </span>
-                            <span>{p.variantName}</span>
-                            <span className="text-neutral-500">Size {p.size}</span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
