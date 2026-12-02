@@ -756,14 +756,43 @@ export function AdminDashboard() {
                       className="flex flex-col justify-between border border-neutral-200 bg-white p-5"
                     >
                       <div className="flex items-start gap-4">
-                        {/* Garment Flat-Lay Preview */}
-                        <div className="h-24 w-24 shrink-0 overflow-hidden border border-neutral-100 bg-neutral-50 p-1.5">
+                        {/* Hover-to-Replace Garment Flat-Lay Mockup Thumbnail */}
+                        <label
+                          title="Click to replace main mockup"
+                          className="group relative h-24 w-24 shrink-0 cursor-pointer overflow-hidden border border-neutral-200 bg-neutral-50 p-1.5"
+                        >
                           <img
                             src={variant.image}
                             alt={variant.name}
-                            className="h-full w-full object-contain mix-blend-multiply"
+                            className="h-full w-full object-contain mix-blend-multiply transition group-hover:scale-105"
                           />
-                        </div>
+                          <span
+                            className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/65 text-[9px] font-semibold tracking-[0.14em] text-white uppercase transition ${
+                              isUploading
+                                ? "opacity-100"
+                                : "opacity-0 group-hover:opacity-100"
+                            }`}
+                          >
+                            {isUploading ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Upload className="h-3.5 w-3.5" />
+                                Replace
+                              </>
+                            )}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadVariantImage(variant.id, file);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
 
                         <div className="min-w-0 flex-1 space-y-2.5">
                           <div className="flex items-center gap-2">
@@ -980,53 +1009,10 @@ export function AdminDashboard() {
                         </div>
                       </div>
 
-                      {/* Main Mockup Upload / URL Override */}
-                      <div className="mt-4 border-t border-neutral-200 pt-4">
-                        <label className="block text-[9px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
-                          Main Product Mockup
-                        </label>
-                        <div className="mt-1.5 flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={variant.image}
-                            onChange={(e) =>
-                              updateProductDraft((p) => ({
-                                ...p,
-                                variants: p.variants.map((v) =>
-                                  v.id === variant.id
-                                    ? { ...v, image: e.target.value }
-                                    : v
-                                ),
-                              }))
-                            }
-                            placeholder="Main mockup URL or /images/..."
-                            className="min-w-0 flex-1 border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-700 outline-none focus:border-black focus:bg-white"
-                          />
-                          <label className="inline-flex cursor-pointer items-center gap-1.5 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase transition hover:border-black hover:bg-neutral-50">
-                            {isUploading ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Upload className="h-3.5 w-3.5" />
-                            )}
-                            Upload
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) handleUploadVariantImage(variant.id, file);
-                                e.target.value = "";
-                              }}
-                            />
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* 3 Secondary Detail Photos right below */}
+                      {/* 3 Secondary Detail Photos right below (hover to replace) */}
                       <div className="mt-4 border-t border-neutral-200 pt-4">
                         <p className="text-[9px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
-                          3 Secondary Gallery Photos (Shown Below Mockup)
+                          3 Secondary Gallery Photos (Hover to Replace)
                         </p>
                         <div className="mt-2.5 grid grid-cols-3 gap-2.5">
                           {([0, 1, 2] as const).map((idx) => {
@@ -1041,65 +1027,48 @@ export function AdminDashboard() {
                             const isDetailUploading = uploadingSlot === detailSlotKey;
 
                             return (
-                              <div
+                              <label
                                 key={idx}
-                                className="flex flex-col border border-neutral-200 bg-[#fafafa] p-1.5"
+                                title={`Click to replace Photo ${idx + 1}`}
+                                className="group relative aspect-[3/4] w-full cursor-pointer overflow-hidden border border-neutral-200 bg-neutral-100"
                               >
-                                <div className="aspect-[3/4] w-full overflow-hidden bg-neutral-100">
-                                  <img
-                                    src={detailSrc}
-                                    alt={`${variant.label} secondary ${idx + 1}`}
-                                    className="h-full w-full object-cover"
-                                  />
-                                </div>
-                                <input
-                                  type="text"
-                                  value={detailSrc}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    updateProductDraft((p) => ({
-                                      ...p,
-                                      variants: p.variants.map((v) => {
-                                        if (v.id !== variant.id) return v;
-                                        const nextDetails: [string, string, string] = [
-                                          ...(v.detailImages ?? [
-                                            p.siteImages.detailCollar,
-                                            p.siteImages.detailModelFemale,
-                                            p.siteImages.detailModelMale,
-                                          ]),
-                                        ] as [string, string, string];
-                                        nextDetails[idx] = val;
-                                        return { ...v, detailImages: nextDetails };
-                                      }),
-                                    }));
-                                  }}
-                                  placeholder={`Photo ${idx + 1} URL`}
-                                  className="mt-1.5 w-full border border-neutral-200 bg-white px-1.5 py-1 text-[9.5px] text-neutral-600 outline-none focus:border-black"
+                                <img
+                                  src={detailSrc}
+                                  alt={`${variant.label} secondary ${idx + 1}`}
+                                  className="h-full w-full object-cover transition group-hover:scale-105"
                                 />
-                                <label className="mt-1.5 flex w-full cursor-pointer items-center justify-center gap-1 border border-neutral-300 bg-white py-1 text-[9px] font-semibold tracking-[0.1em] text-black uppercase transition hover:border-black">
+                                <span
+                                  className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/65 text-[9px] font-semibold tracking-[0.14em] text-white uppercase transition ${
+                                    isDetailUploading
+                                      ? "opacity-100"
+                                      : "opacity-0 group-hover:opacity-100"
+                                  }`}
+                                >
                                   {isDetailUploading ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    <Loader2 className="h-4 w-4 animate-spin" />
                                   ) : (
-                                    <Upload className="h-3 w-3" />
+                                    <>
+                                      <Upload className="h-3.5 w-3.5" />
+                                      Replace #{idx + 1}
+                                    </>
                                   )}
-                                  Photo {idx + 1}
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file)
-                                        handleUploadVariantDetailImage(
-                                          variant.id,
-                                          idx,
-                                          file
-                                        );
-                                      e.target.value = "";
-                                    }}
-                                  />
-                                </label>
-                              </div>
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file)
+                                      handleUploadVariantDetailImage(
+                                        variant.id,
+                                        idx,
+                                        file
+                                      );
+                                    e.target.value = "";
+                                  }}
+                                />
+                              </label>
                             );
                           })}
                         </div>
