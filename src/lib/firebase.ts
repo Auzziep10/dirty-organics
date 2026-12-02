@@ -27,5 +27,6 @@ export const COLLECTIONS = {
   products: "dirty_organics_products",
   orders: "dirty_organics_orders",
   archive: "dirty_organics_archive",
+  users: "dirty_organics_users",
   settings: "dirty_organics_settings",
 } as const;

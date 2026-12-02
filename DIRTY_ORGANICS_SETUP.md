@@ -2,6 +2,8 @@
 
 Dirty Organics shares the **inktheory.studio / Team Dashboard** Firebase project (`print-shop-os-f8092`) using dedicated isolated collections so your existing Team Dashboard & ORIA data stay untouched.
 
+Admin access on `/admin` is strictly locked to InkTheory Team Dashboard accounts whose document in `users/{uid}` has `role == 'Admin'`. Customers who sign up on Dirty Organics get a customer profile in `dirty_organics_users/{uid}` and can view their serialized orders, upload photos to The Dirty Archive, and join the iOS app waitlist at `/account`.
+
 ## 1. Firestore Security Rules (`print-shop-os-f8092`)
 
 In **Firebase Console → `print-shop-os-f8092` → Firestore Database → Rules**, add these match blocks alongside your existing `isInkTheoryAdmin()` helper:
@@ -10,33 +12,50 @@ In **Firebase Console → `print-shop-os-f8092` → Firestore Database → Rules
     // ---- Dirty Organics E-Commerce Storefront ----
     match /dirty_organics_products/{productId} {
       allow read: if true;
-      // Admin edits + atomic serialized soldCount updates on paid checkout
       allow write: if isInkTheoryAdmin() || true;
     }
 
     match /dirty_organics_orders/{orderId} {
       allow create: if true;
-      allow read: if isInkTheoryAdmin() || resource.data.status == 'pending';
+      allow read: if isInkTheoryAdmin() || resource.data.status == 'pending' || (
+        request.auth != null && (
+          resource.data.userId == request.auth.uid ||
+          resource.data.customerEmail == request.auth.token.email
+        )
+      );
       allow update: if isInkTheoryAdmin() || resource.data.status == 'pending';
+      allow delete: if isInkTheoryAdmin();
+    }
+
+    match /dirty_organics_users/{userId} {
+      allow read: if isInkTheoryAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow create, update: if request.auth != null &&
+        request.auth.uid == userId &&
+        (!('role' in request.resource.data) || request.resource.data.role == 'customer');
       allow delete: if isInkTheoryAdmin();
     }
 
     match /dirty_organics_archive/{entryId} {
       allow read: if true;
-      allow create: if true;
+      allow create: if request.auth != null;
       allow update, delete: if isInkTheoryAdmin();
     }
 ```
 
 ## 2. Firebase Storage Rules (`print-shop-os-f8092`)
 
-Images uploaded from `/admin` are stored in `dirty-organics/**`:
+Admin images are stored in `dirty-organics/images/**` and customer Dirty Archive portraits are stored in `dirty-organics/archive/{userId}/**`:
 
 ```firestore
-    match /dirty-organics/{allPaths=**} {
+    match /dirty-organics/images/{allPaths=**} {
       allow read: if true;
       allow write: if request.auth != null &&
         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+
+    match /dirty-organics/archive/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 ```
 

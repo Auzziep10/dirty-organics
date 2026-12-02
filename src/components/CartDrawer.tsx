@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, Minus, Plus, ArrowRight, Loader2, Lock } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { createPendingOrder } from "../lib/storeService";
 import { Product } from "../types/store";
@@ -9,6 +10,7 @@ interface CartDrawerProps {
 }
 
 export function CartDrawer({ product }: CartDrawerProps) {
+  const { user, profile } = useAuth();
   const { items, isOpen, subtotal, closeCart, updateQuantity, removeItem } = useCart();
   const [checkingOut, setCheckingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,13 @@ export function CartDrawer({ product }: CartDrawerProps) {
       let orderId = `local_${Date.now()}`;
       let orderNumber = `DO-${Date.now().toString(36).toUpperCase()}`;
       try {
-        const pending = await createPendingOrder({ items, subtotal });
+        const pending = await createPendingOrder({
+          items,
+          subtotal,
+          userId: user?.uid,
+          customerEmail: user?.email || undefined,
+          customerName: profile?.name || user?.displayName || undefined,
+        });
         orderId = pending.orderId;
         orderNumber = pending.orderNumber;
       } catch (fsErr) {
@@ -84,6 +92,7 @@ export function CartDrawer({ product }: CartDrawerProps) {
           action: "create",
           orderId,
           orderNumber,
+          email: user?.email || undefined,
           lineItems,
           shippingCents: 0,
           collectTax: true,

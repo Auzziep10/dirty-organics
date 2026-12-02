@@ -117,8 +117,22 @@ export interface Product {
   updatedAt?: string;
 }
 
+export interface CustomerProfile {
+  uid: string;
+  email: string;
+  name: string;
+  handle?: string;
+  city?: string;
+  iosWaitlist?: boolean;
+  role: "customer";
+  createdAt: string;
+}
+
 export interface ArchiveEntry {
   id: string;
+  userId?: string;
+  userEmail?: string;
+  handle?: string;
   pieceNumber: string;
   name: string;
   location: string;
@@ -161,6 +175,7 @@ export interface StructuredAddress {
 export interface OrderRecord {
   id?: string;
   orderNumber?: string;
+  userId?: string;
   customerEmail: string;
   customerName: string;
   shippingAddress: string;

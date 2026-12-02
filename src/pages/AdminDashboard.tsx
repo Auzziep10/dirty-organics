@@ -7,7 +7,7 @@ import {
   Image as ImageIcon,
   Layers,
   Loader2,
-  LogIn,
+  Lock,
   LogOut,
   Minus,
   Package,
@@ -22,14 +22,8 @@ import {
   Upload,
   Camera,
 } from "lucide-react";
-import {
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User,
-} from "firebase/auth";
-import { auth, firebaseConfig } from "../lib/firebase";
+import { useAuth } from "../context/AuthContext";
+import { firebaseConfig } from "../lib/firebase";
 import {
   deleteArchiveEntry,
   savePrimaryProduct,
@@ -174,8 +168,19 @@ const SITE_IMAGE_SLOTS: Array<{
 ];
 
 export function AdminDashboard() {
+  const {
+    user,
+    isAdmin,
+    loading: authLoading,
+    signInWithGoogle,
+    signInWithEmail,
+    signOut,
+  } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>("inventory");
-  const [user, setUser] = useState<User | null>(null);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [product, setProduct] = useState<Product>(DEFAULT_PRODUCT);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [archive, setArchive] = useState<ArchiveEntry[]>([]);
@@ -200,19 +205,18 @@ export function AdminDashboard() {
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubAuth = onAuthStateChanged(auth, setUser);
+    if (!isAdmin) return;
     const unsubProduct = subscribeToPrimaryProduct((live) => {
       setProduct((prev) => (hasUnsaved ? prev : live));
     });
     const unsubOrders = subscribeToOrders(setOrders);
     const unsubArchive = subscribeToAllArchive(setArchive);
     return () => {
-      unsubAuth();
       unsubProduct();
       unsubOrders();
       unsubArchive();
     };
-  }, [hasUnsaved]);
+  }, [hasUnsaved, isAdmin]);
 
   const showToast = (type: "ok" | "err", text: string) => {
     setToast({ type, text });
@@ -220,20 +224,34 @@ export function AdminDashboard() {
   };
 
   const handleGoogleSignIn = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
     try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-      showToast("ok", "Signed in with Team Dashboard Firebase account.");
+      await signInWithGoogle();
     } catch (err) {
-      showToast(
-        "err",
+      setAuthError(
         err instanceof Error ? err.message : "Could not sign in with Google."
       );
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleEmailAdminSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      await signInWithEmail(adminEmail, adminPassword);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Invalid credentials.");
+    } finally {
+      setAuthBusy(false);
     }
   };
 
   const handleSignOut = async () => {
-    await signOut(auth);
+    await signOut();
     showToast("ok", "Signed out.");
   };
 
@@ -427,6 +445,131 @@ export function AdminDashboard() {
   const totalSold = product.variants.reduce((sum, v) => sum + v.soldCount, 0);
   const totalRemaining = Math.max(0, totalDropPieces - totalSold);
 
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#fafafa]">
+        <Loader2 className="h-5 w-5 animate-spin text-black" />
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#fafafa] px-6 py-16 text-[#111111]">
+        <div className="w-full max-w-md border border-neutral-200 bg-white p-8 shadow-sm">
+          <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
+            <div>
+              <p className="text-[9.5px] font-semibold tracking-[0.22em] text-neutral-500 uppercase">
+                DIRTY ORGANICS · ADMIN
+              </p>
+              <h1 className="font-display mt-1 text-lg font-extrabold tracking-tight uppercase">
+                {user ? "ADMIN ACCESS REQUIRED" : "TEAM ADMIN SIGN IN"}
+              </h1>
+            </div>
+            <Lock className="h-4 w-4 text-neutral-400" />
+          </div>
+
+          {user && !isAdmin ? (
+            <div className="mt-5 space-y-4">
+              <p className="text-xs leading-relaxed text-neutral-600">
+                Signed in as <strong className="text-black">{user.email}</strong>. Admin
+                controls are restricted to InkTheory Team Dashboard Admin accounts.
+              </p>
+              <div className="flex flex-wrap gap-2.5">
+                <Link
+                  to="/account"
+                  className="rounded-full bg-[#1c1c1c] px-5 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-white uppercase hover:bg-black"
+                >
+                  GO TO MY PROFILE
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-black uppercase hover:border-black"
+                >
+                  SWITCH ACCOUNT
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-5">
+              <p className="text-xs leading-relaxed text-neutral-500">
+                Sign in with your InkTheory Team Dashboard Admin account to manage drops,
+                quantities, photography, copy, and EasyPost fulfillment.
+              </p>
+
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={handleGoogleSignIn}
+                className="mt-5 flex w-full items-center justify-center gap-2 border border-neutral-300 bg-white py-2.5 text-[10.5px] font-semibold tracking-[0.14em] text-black uppercase transition hover:border-black hover:bg-neutral-50 disabled:opacity-50"
+              >
+                Continue with Google
+              </button>
+
+              <div className="my-5 flex items-center gap-3 text-[10px] tracking-[0.16em] text-neutral-400 uppercase">
+                <span className="h-px flex-1 bg-neutral-200" />
+                <span>or</span>
+                <span className="h-px flex-1 bg-neutral-200" />
+              </div>
+
+              <form onSubmit={handleEmailAdminSignIn} className="space-y-4">
+                <div>
+                  <label className="block text-[9.5px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                    Admin Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    placeholder="admin@inktheory.studio"
+                    className="mt-1.5 w-full border-b border-neutral-300 py-2 text-sm text-black outline-none focus:border-black"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9.5px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="mt-1.5 w-full border-b border-neutral-300 py-2 text-sm text-black outline-none focus:border-black"
+                  />
+                </div>
+
+                {authError && (
+                  <p className="text-xs font-medium text-red-600">{authError}</p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1c1c1c] py-3 text-[10.5px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-black disabled:opacity-50"
+                >
+                  {authBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  SIGN IN TO ADMIN
+                </button>
+              </form>
+            </div>
+          )}
+
+          <div className="mt-6 border-t border-neutral-100 pt-4 text-center">
+            <Link
+              to="/"
+              className="text-[10px] font-medium tracking-[0.16em] text-neutral-500 uppercase hover:text-black"
+            >
+              ← Return to Storefront
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#fafafa] text-[#111111]">
       {/* Top Bar */}
@@ -444,29 +587,18 @@ export function AdminDashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {user ? (
-              <div className="flex items-center gap-2.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] text-neutral-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                <span className="max-w-[160px] truncate">{user.email}</span>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="text-neutral-400 transition hover:text-black"
-                  title="Sign out"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : (
+            <div className="flex items-center gap-2.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] text-neutral-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="max-w-[160px] truncate">{user.email}</span>
               <button
                 type="button"
-                onClick={handleGoogleSignIn}
-                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[10px] font-medium tracking-[0.14em] text-neutral-700 uppercase transition hover:border-black hover:text-black"
+                onClick={handleSignOut}
+                className="text-neutral-400 transition hover:text-black"
+                title="Sign out"
               >
-                <LogIn className="h-3.5 w-3.5" />
-                Sign In
+                <LogOut className="h-3.5 w-3.5" />
               </button>
-            )}
+            </div>
 
             <Link
               to="/"

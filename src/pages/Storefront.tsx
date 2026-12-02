@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ShoppingBag } from "lucide-react";
+import { ChevronDown, ShoppingBag, User as UserIcon } from "lucide-react";
 import { DEFAULT_ARCHIVE, DEFAULT_PRODUCT, MINERAL_DYES } from "../data/defaultStore";
 import { subscribeToArchive, subscribeToPrimaryProduct } from "../lib/storeService";
 import { ArchiveEntry, GarmentSize, Product } from "../types/store";
+import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { CartDrawer } from "../components/CartDrawer";
 import { ArchiveSubmitModal } from "../components/ArchiveSubmitModal";
@@ -28,6 +29,7 @@ export function Storefront() {
   const [scienceOpen, setScienceOpen] = useState(false);
   const [archiveModalOpen, setArchiveModalOpen] = useState(false);
 
+  const { user, openAuthModal } = useAuth();
   const { addItem, openCart, totalCount } = useCart();
 
   useEffect(() => {
@@ -99,14 +101,37 @@ export function Storefront() {
               {product.siteCopy.brandWordmark}
             </a>
 
-            <button
-              onClick={openCart}
-              aria-label="Open bag"
-              className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-white/85 uppercase transition hover:text-white"
-            >
-              <ShoppingBag className="h-3.5 w-3.5 stroke-[1.6]" />
-              {totalCount > 0 && <span>({totalCount})</span>}
-            </button>
+            <div className="flex items-center gap-4">
+              {user ? (
+                <Link
+                  to="/account"
+                  aria-label="Member profile"
+                  className="flex items-center gap-1.5 text-[9.5px] font-medium tracking-[0.16em] text-white/85 uppercase transition hover:text-white"
+                >
+                  <UserIcon className="h-3.5 w-3.5 stroke-[1.6]" />
+                  <span className="hidden sm:inline">PROFILE</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openAuthModal}
+                  aria-label="Sign in"
+                  className="flex items-center gap-1.5 text-[9.5px] font-medium tracking-[0.16em] text-white/85 uppercase transition hover:text-white"
+                >
+                  <UserIcon className="h-3.5 w-3.5 stroke-[1.6]" />
+                  <span className="hidden sm:inline">SIGN IN</span>
+                </button>
+              )}
+
+              <button
+                onClick={openCart}
+                aria-label="Open bag"
+                className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-white/85 uppercase transition hover:text-white"
+              >
+                <ShoppingBag className="h-3.5 w-3.5 stroke-[1.6]" />
+                {totalCount > 0 && <span>({totalCount})</span>}
+              </button>
+            </div>
           </nav>
         </div>
       </header>
@@ -734,6 +759,9 @@ export function Storefront() {
             <a href="#archive" className="transition hover:text-black">
               Archive
             </a>
+            <Link to="/account" className="transition hover:text-black">
+              Profile
+            </Link>
             <Link to="/admin" className="transition hover:text-black">
               Admin
             </Link>

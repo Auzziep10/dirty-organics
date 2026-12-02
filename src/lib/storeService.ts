@@ -200,12 +200,14 @@ export function subscribeToOrders(
 export async function createPendingOrder(input: {
   items: CartItem[];
   subtotal: number;
+  userId?: string;
   customerEmail?: string;
   customerName?: string;
 }): Promise<{ orderId: string; orderNumber: string }> {
   const orderNumber = `DO-${Date.now().toString(36).toUpperCase()}`;
   const docRef = await addDoc(collection(db, COLLECTIONS.orders), {
     orderNumber,
+    userId: input.userId || undefined,
     customerEmail: input.customerEmail || "",
     customerName: input.customerName || "",
     shippingAddress: "",
@@ -384,6 +386,90 @@ export async function updateArchiveStatus(
   status: "approved" | "pending"
 ): Promise<void> {
   await updateDoc(doc(db, COLLECTIONS.archive, entryId), { status });
+}
+
+export async function uploadArchivePhoto(
+  userId: string,
+  file: File
+): Promise<string> {
+  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const storageRef = ref(
+    storage,
+    `dirty-organics/archive/${userId}/${Date.now()}-${cleanName}`
+  );
+  await uploadBytes(storageRef, file, { contentType: file.type });
+  return getDownloadURL(storageRef);
+}
+
+export function subscribeToCustomerOrders(
+  userId: string,
+  email: string | null | undefined,
+  onUpdate: (orders: OrderRecord[]) => void
+): () => void {
+  const byUid = new Map<string, OrderRecord>();
+  const byEmail = new Map<string, OrderRecord>();
+
+  const emit = () => {
+    const merged = new Map<string, OrderRecord>();
+    byUid.forEach((v, k) => merged.set(k, v));
+    byEmail.forEach((v, k) => merged.set(k, v));
+    const list = Array.from(merged.values()).sort((a, b) =>
+      (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
+    );
+    onUpdate(list);
+  };
+
+  const unsubUid = onSnapshot(
+    query(collection(db, COLLECTIONS.orders), where("userId", "==", userId)),
+    (snap) => {
+      byUid.clear();
+      snap.docs.forEach((d) =>
+        byUid.set(d.id, { id: d.id, ...(d.data() as Omit<OrderRecord, "id">) })
+      );
+      emit();
+    },
+    () => emit()
+  );
+
+  let unsubEmail: (() => void) | null = null;
+  if (email) {
+    unsubEmail = onSnapshot(
+      query(collection(db, COLLECTIONS.orders), where("customerEmail", "==", email)),
+      (snap) => {
+        byEmail.clear();
+        snap.docs.forEach((d) =>
+          byEmail.set(d.id, { id: d.id, ...(d.data() as Omit<OrderRecord, "id">) })
+        );
+        emit();
+      },
+      () => emit()
+    );
+  }
+
+  return () => {
+    unsubUid();
+    if (unsubEmail) unsubEmail();
+  };
+}
+
+export function subscribeToCustomerArchive(
+  userId: string,
+  onUpdate: (entries: ArchiveEntry[]) => void
+): () => void {
+  const q = query(
+    collection(db, COLLECTIONS.archive),
+    where("userId", "==", userId)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const docs = snap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as Omit<ArchiveEntry, "id">) }))
+        .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+      onUpdate(docs);
+    },
+    () => onUpdate([])
+  );
 }
 
 export async function deleteArchiveEntry(entryId: string): Promise<void> {
