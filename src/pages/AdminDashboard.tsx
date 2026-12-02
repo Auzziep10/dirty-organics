@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -49,19 +49,18 @@ const SITE_IMAGE_SLOTS: Array<{
   key: keyof SiteImages;
   label: string;
   section: string;
-  aspect: string;
 }> = [
-  { key: "heroStudio", label: "Hero Concrete Studio", section: "01 · Hero", aspect: "aspect-[16/9]" },
-  { key: "detailCollar", label: "Detail 1 — Macro Collar", section: "02 · Detail Strip", aspect: "aspect-[3/4]" },
-  { key: "detailModelFemale", label: "Detail 2 — Studio Portrait", section: "02 · Detail Strip", aspect: "aspect-[3/4]" },
-  { key: "detailModelMale", label: "Detail 3 — Back Drape", section: "02 · Detail Strip", aspect: "aspect-[3/4]" },
-  { key: "cottonFieldBw", label: "B&W Cotton Bales & Truck", section: "03 · Origin", aspect: "aspect-[16/9]" },
-  { key: "mineralDyes", label: "5 Mineral Pigment Piles", section: "04 · Pigments", aspect: "aspect-[4/3]" },
-  { key: "atelierReverse", label: "Deconstructed Atelier Flat-Lay", section: "05 · Construction", aspect: "aspect-[16/9]" },
-  { key: "cameraViewfinder", label: "Hasselblad Viewfinder Camera", section: "06 · Film Feature", aspect: "aspect-[3/4]" },
-  { key: "lookbook1", label: "Lookbook Portrait #1", section: "07 · Community", aspect: "aspect-[3/4]" },
-  { key: "lookbook2", label: "Lookbook Portrait #2", section: "07 · Community", aspect: "aspect-[3/4]" },
-  { key: "lookbook3", label: "Lookbook Portrait #3", section: "07 · Community", aspect: "aspect-[3/4]" },
+  { key: "heroStudio", label: "Hero Concrete Studio", section: "01 · Hero" },
+  { key: "detailCollar", label: "Detail 1 — Macro Collar", section: "02 · Detail Strip" },
+  { key: "detailModelFemale", label: "Detail 2 — Studio Portrait", section: "02 · Detail Strip" },
+  { key: "detailModelMale", label: "Detail 3 — Back Drape", section: "02 · Detail Strip" },
+  { key: "cottonFieldBw", label: "B&W Cotton Bales & Truck", section: "03 · Origin" },
+  { key: "mineralDyes", label: "5 Mineral Pigment Piles", section: "04 · Pigments" },
+  { key: "atelierReverse", label: "Deconstructed Atelier Flat-Lay", section: "05 · Construction" },
+  { key: "cameraViewfinder", label: "Hasselblad Viewfinder Camera", section: "06 · Film Feature" },
+  { key: "lookbook1", label: "Lookbook Portrait #1", section: "07 · Community" },
+  { key: "lookbook2", label: "Lookbook Portrait #2", section: "07 · Community" },
+  { key: "lookbook3", label: "Lookbook Portrait #3", section: "07 · Community" },
 ];
 
 export function AdminDashboard() {
@@ -188,13 +187,13 @@ export function AdminDashboard() {
   const totalRemaining = Math.max(0, totalDropPieces - totalSold);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-neutral-100">
+    <div className="min-h-screen bg-[#fafafa] text-[#111111]">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-neutral-800 bg-[#0a0a0a]/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-4">
             <div>
-              <p className="font-display text-xs font-bold tracking-[0.24em] text-white uppercase">
+              <p className="font-display text-xs font-bold tracking-[0.24em] text-black uppercase">
                 DIRTY ORGANICS · ADMIN
               </p>
               <p className="mt-0.5 text-[10px] tracking-[0.14em] text-neutral-500 uppercase">
@@ -205,13 +204,13 @@ export function AdminDashboard() {
 
           <div className="flex flex-wrap items-center gap-3">
             {user ? (
-              <div className="flex items-center gap-2.5 rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-[11px] text-neutral-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <div className="flex items-center gap-2.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] text-neutral-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 <span className="max-w-[160px] truncate">{user.email}</span>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="text-neutral-500 transition hover:text-white"
+                  className="text-neutral-400 transition hover:text-black"
                   title="Sign out"
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -221,7 +220,7 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-700 px-3.5 py-1.5 text-[10px] font-medium tracking-[0.14em] text-neutral-200 uppercase transition hover:border-white hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[10px] font-medium tracking-[0.14em] text-neutral-700 uppercase transition hover:border-black hover:text-black"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign In
@@ -230,7 +229,7 @@ export function AdminDashboard() {
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 px-4 py-2 text-[10px] font-medium tracking-[0.16em] text-neutral-300 uppercase transition hover:border-neutral-600 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-[10px] font-medium tracking-[0.16em] text-neutral-700 uppercase transition hover:border-black hover:text-black"
             >
               Live Store
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -242,8 +241,8 @@ export function AdminDashboard() {
               disabled={saving}
               className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-[10px] font-semibold tracking-[0.18em] uppercase transition ${
                 hasUnsaved
-                  ? "bg-white text-black hover:bg-neutral-200"
-                  : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white"
+                  ? "bg-[#1c1c1c] text-white hover:bg-black"
+                  : "border border-neutral-300 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black"
               }`}
             >
               {saving ? (
@@ -283,8 +282,8 @@ export function AdminDashboard() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-[11px] font-medium tracking-[0.14em] uppercase whitespace-nowrap transition ${
                   active
-                    ? "border-white text-white"
-                    : "border-transparent text-neutral-500 hover:text-neutral-300"
+                    ? "border-black text-black"
+                    : "border-transparent text-neutral-500 hover:text-black"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -299,10 +298,10 @@ export function AdminDashboard() {
       {toast && (
         <div className="fixed right-6 bottom-6 z-50">
           <div
-            className={`flex items-center gap-2 rounded-full px-5 py-3 text-xs font-medium shadow-xl ${
+            className={`flex items-center gap-2 rounded-full px-5 py-3 text-xs font-medium shadow-lg ${
               toast.type === "ok"
-                ? "bg-white text-black"
-                : "border border-red-500/40 bg-red-950 text-red-200"
+                ? "bg-[#1c1c1c] text-white"
+                : "border border-red-200 bg-red-50 text-red-700"
             }`}
           >
             {toast.type === "ok" && <Check className="h-3.5 w-3.5" />}
@@ -319,40 +318,40 @@ export function AdminDashboard() {
           <div className="space-y-8">
             {/* Summary Metrics */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="border border-neutral-800 bg-neutral-950 p-5">
-                <p className="text-[10px] tracking-[0.2em] text-neutral-500 uppercase">
+              <div className="border border-neutral-200 bg-white p-5">
+                <p className="text-[10px] font-medium tracking-[0.2em] text-neutral-500 uppercase">
                   TOTAL DROP ALLOCATION
                 </p>
-                <p className="font-display mt-2 text-2xl font-bold text-white">
+                <p className="font-display mt-2 text-2xl font-bold text-black">
                   {totalDropPieces} Pieces
                 </p>
               </div>
-              <div className="border border-neutral-800 bg-neutral-950 p-5">
-                <p className="text-[10px] tracking-[0.2em] text-neutral-500 uppercase">
+              <div className="border border-neutral-200 bg-white p-5">
+                <p className="text-[10px] font-medium tracking-[0.2em] text-neutral-500 uppercase">
                   CLAIMED / NUMBERED
                 </p>
-                <p className="font-display mt-2 text-2xl font-bold text-white">
+                <p className="font-display mt-2 text-2xl font-bold text-black">
                   {totalSold} Claimed
                 </p>
               </div>
-              <div className="border border-neutral-800 bg-neutral-950 p-5">
-                <p className="text-[10px] tracking-[0.2em] text-neutral-500 uppercase">
+              <div className="border border-neutral-200 bg-white p-5">
+                <p className="text-[10px] font-medium tracking-[0.2em] text-neutral-500 uppercase">
                   REMAINING AVAILABLE
                 </p>
-                <p className="font-display mt-2 text-2xl font-bold text-emerald-400">
+                <p className="font-display mt-2 text-2xl font-bold text-emerald-700">
                   {totalRemaining} Left
                 </p>
               </div>
             </div>
 
             {/* Global Product Fields */}
-            <section className="border border-neutral-800 bg-neutral-950 p-6">
-              <h2 className="font-display text-xs font-bold tracking-[0.2em] text-white uppercase">
+            <section className="border border-neutral-200 bg-white p-6">
+              <h2 className="font-display text-xs font-bold tracking-[0.2em] text-black uppercase">
                 PRODUCT SETTINGS
               </h2>
               <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
                 <div>
-                  <label className="block text-[10px] tracking-[0.16em] text-neutral-400 uppercase">
+                  <label className="block text-[10px] font-medium tracking-[0.16em] text-neutral-500 uppercase">
                     Product Name
                   </label>
                   <input
@@ -361,11 +360,11 @@ export function AdminDashboard() {
                     onChange={(e) =>
                       updateProductDraft((p) => ({ ...p, name: e.target.value }))
                     }
-                    className="mt-2 w-full border border-neutral-800 bg-black px-3 py-2 text-sm text-white outline-none focus:border-white"
+                    className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black outline-none focus:border-black"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] tracking-[0.16em] text-neutral-400 uppercase">
+                  <label className="block text-[10px] font-medium tracking-[0.16em] text-neutral-500 uppercase">
                     Drop Eyebrow
                   </label>
                   <input
@@ -374,11 +373,11 @@ export function AdminDashboard() {
                     onChange={(e) =>
                       updateProductDraft((p) => ({ ...p, eyebrow: e.target.value }))
                     }
-                    className="mt-2 w-full border border-neutral-800 bg-black px-3 py-2 text-sm text-white outline-none focus:border-white"
+                    className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black outline-none focus:border-black"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] tracking-[0.16em] text-neutral-400 uppercase">
+                  <label className="block text-[10px] font-medium tracking-[0.16em] text-neutral-500 uppercase">
                     Price (USD)
                   </label>
                   <input
@@ -391,7 +390,7 @@ export function AdminDashboard() {
                         price: Math.max(0, Number(e.target.value) || 0),
                       }))
                     }
-                    className="mt-2 w-full border border-neutral-800 bg-black px-3 py-2 text-sm text-white outline-none focus:border-white"
+                    className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black outline-none focus:border-black"
                   />
                 </div>
               </div>
@@ -399,8 +398,8 @@ export function AdminDashboard() {
 
             {/* Per-Colorway Quantities, Live Piece Numbering & Flat-Lay Image */}
             <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-xs font-bold tracking-[0.2em] text-white uppercase">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-xs font-bold tracking-[0.2em] text-black uppercase">
                   COLORWAY QUANTITIES &amp; LIVE SERIALIZED NUMBERING
                 </h2>
                 <p className="text-[11px] text-neutral-500">
@@ -418,22 +417,22 @@ export function AdminDashboard() {
                   return (
                     <div
                       key={variant.id}
-                      className="flex flex-col justify-between border border-neutral-800 bg-neutral-950 p-5"
+                      className="flex flex-col justify-between border border-neutral-200 bg-white p-5"
                     >
                       <div className="flex items-start gap-4">
                         {/* Garment Flat-Lay Preview */}
-                        <div className="h-24 w-24 shrink-0 overflow-hidden bg-white p-1.5">
+                        <div className="h-24 w-24 shrink-0 overflow-hidden border border-neutral-100 bg-neutral-50 p-1.5">
                           <img
                             src={variant.image}
                             alt={variant.name}
-                            className="h-full w-full object-contain"
+                            className="h-full w-full object-contain mix-blend-multiply"
                           />
                         </div>
 
                         <div className="min-w-0 flex-1 space-y-2.5">
                           <div className="flex items-center gap-2">
                             <span
-                              className="h-4 w-4 shrink-0 rounded-full border border-white/20"
+                              className="h-4 w-4 shrink-0 rounded-full border border-black/15"
                               style={{ background: variant.swatchGradient }}
                             />
                             <input
@@ -449,7 +448,7 @@ export function AdminDashboard() {
                                   ),
                                 }))
                               }
-                              className="w-full border-b border-neutral-800 bg-transparent pb-0.5 text-xs font-semibold tracking-[0.1em] text-white uppercase outline-none focus:border-white"
+                              className="w-full border-b border-neutral-200 bg-transparent pb-0.5 text-xs font-semibold tracking-[0.1em] text-black uppercase outline-none focus:border-black"
                             />
                           </div>
 
@@ -458,8 +457,8 @@ export function AdminDashboard() {
                             <span
                               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase ${
                                 isSoldOut
-                                  ? "bg-red-500/15 text-red-300"
-                                  : "bg-emerald-500/15 text-emerald-300"
+                                  ? "bg-red-50 text-red-700"
+                                  : "bg-emerald-50 text-emerald-700"
                               }`}
                             >
                               {isSoldOut
@@ -474,9 +473,9 @@ export function AdminDashboard() {
                       </div>
 
                       {/* Quantity & Sold Controls */}
-                      <div className="mt-5 grid grid-cols-2 gap-4 border-t border-neutral-800 pt-4">
+                      <div className="mt-5 grid grid-cols-2 gap-4 border-t border-neutral-200 pt-4">
                         <div>
-                          <label className="block text-[9px] tracking-[0.18em] text-neutral-500 uppercase">
+                          <label className="block text-[9px] font-medium tracking-[0.18em] text-neutral-500 uppercase">
                             Total Pieces Available
                           </label>
                           <input
@@ -498,15 +497,15 @@ export function AdminDashboard() {
                                 ),
                               }));
                             }}
-                            className="mt-1.5 w-full border border-neutral-800 bg-black px-3 py-2 text-sm text-white outline-none focus:border-white"
+                            className="mt-1.5 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black outline-none focus:border-black"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[9px] tracking-[0.18em] text-neutral-500 uppercase">
+                          <label className="block text-[9px] font-medium tracking-[0.18em] text-neutral-500 uppercase">
                             Claimed So Far
                           </label>
-                          <div className="mt-1.5 flex items-center border border-neutral-800 bg-black">
+                          <div className="mt-1.5 flex items-center border border-neutral-300 bg-white">
                             <button
                               type="button"
                               onClick={() =>
@@ -519,7 +518,7 @@ export function AdminDashboard() {
                                   ),
                                 }))
                               }
-                              className="px-2.5 py-2 text-neutral-400 hover:text-white"
+                              className="px-2.5 py-2 text-neutral-500 hover:text-black"
                               aria-label="Decrease claimed count"
                             >
                               <Minus className="h-3.5 w-3.5" />
@@ -544,7 +543,7 @@ export function AdminDashboard() {
                                   ),
                                 }));
                               }}
-                              className="w-full bg-transparent text-center text-sm text-white outline-none"
+                              className="w-full bg-transparent text-center text-sm text-black outline-none"
                             />
                             <button
                               type="button"
@@ -564,7 +563,7 @@ export function AdminDashboard() {
                                   ),
                                 }))
                               }
-                              className="px-2.5 py-2 text-neutral-400 hover:text-white"
+                              className="px-2.5 py-2 text-neutral-500 hover:text-black"
                               aria-label="Increase claimed count"
                             >
                               <Plus className="h-3.5 w-3.5" />
@@ -574,7 +573,7 @@ export function AdminDashboard() {
                       </div>
 
                       {/* Image Upload / URL Override */}
-                      <div className="mt-4 flex items-center gap-2 border-t border-neutral-800 pt-4">
+                      <div className="mt-4 flex items-center gap-2 border-t border-neutral-200 pt-4">
                         <input
                           type="text"
                           value={variant.image}
@@ -587,9 +586,9 @@ export function AdminDashboard() {
                             }))
                           }
                           placeholder="Image URL or /images/..."
-                          className="min-w-0 flex-1 border border-neutral-800 bg-black px-2.5 py-1.5 text-[11px] text-neutral-300 outline-none focus:border-white"
+                          className="min-w-0 flex-1 border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-700 outline-none focus:border-black focus:bg-white"
                         />
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 border border-neutral-700 px-3 py-1.5 text-[10px] font-medium tracking-[0.14em] text-white uppercase transition hover:border-white">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase transition hover:border-black hover:bg-neutral-50">
                           {isUploading ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
@@ -623,7 +622,7 @@ export function AdminDashboard() {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="font-display text-xs font-bold tracking-[0.2em] text-white uppercase">
+                <h2 className="font-display text-xs font-bold tracking-[0.2em] text-black uppercase">
                   ALL STOREFRONT PHOTOGRAPHY
                 </h2>
                 <p className="mt-1 text-xs text-neutral-500">
@@ -639,7 +638,7 @@ export function AdminDashboard() {
                     siteImages: { ...DEFAULT_SITE_IMAGES },
                   }))
                 }
-                className="inline-flex items-center gap-1.5 border border-neutral-800 px-3.5 py-2 text-[10px] font-medium tracking-[0.16em] text-neutral-400 uppercase transition hover:border-neutral-600 hover:text-white"
+                className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3.5 py-2 text-[10px] font-medium tracking-[0.16em] text-neutral-600 uppercase transition hover:border-black hover:text-black"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset All Defaults
@@ -654,14 +653,14 @@ export function AdminDashboard() {
                 return (
                   <div
                     key={slot.key}
-                    className="flex flex-col border border-neutral-800 bg-neutral-950 p-4"
+                    className="flex flex-col border border-neutral-200 bg-white p-4"
                   >
                     <div className="mb-3 flex items-center justify-between">
                       <div>
-                        <p className="text-[9px] tracking-[0.18em] text-neutral-500 uppercase">
+                        <p className="text-[9px] font-medium tracking-[0.18em] text-neutral-400 uppercase">
                           {slot.section}
                         </p>
-                        <h3 className="mt-0.5 text-xs font-semibold text-white">
+                        <h3 className="mt-0.5 text-xs font-semibold text-black">
                           {slot.label}
                         </h3>
                       </div>
@@ -677,13 +676,13 @@ export function AdminDashboard() {
                             },
                           }))
                         }
-                        className="rounded p-1 text-neutral-500 transition hover:bg-neutral-800 hover:text-white"
+                        className="rounded p-1 text-neutral-400 transition hover:bg-neutral-100 hover:text-black"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
-                    <div className="relative mb-3 h-44 w-full overflow-hidden bg-neutral-900">
+                    <div className="relative mb-3 h-44 w-full overflow-hidden border border-neutral-100 bg-neutral-100">
                       <img
                         src={currentUrl}
                         alt={slot.label}
@@ -705,10 +704,10 @@ export function AdminDashboard() {
                           }))
                         }
                         placeholder="Image URL..."
-                        className="w-full border border-neutral-800 bg-black px-2.5 py-1.5 text-[11px] text-neutral-300 outline-none focus:border-white"
+                        className="w-full border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-700 outline-none focus:border-black focus:bg-white"
                       />
 
-                      <label className="flex w-full cursor-pointer items-center justify-center gap-2 border border-neutral-700 py-2 text-[10px] font-semibold tracking-[0.16em] text-white uppercase transition hover:border-white hover:bg-neutral-900">
+                      <label className="flex w-full cursor-pointer items-center justify-center gap-2 border border-neutral-300 bg-white py-2 text-[10px] font-semibold tracking-[0.16em] text-black uppercase transition hover:border-black hover:bg-neutral-50">
                         {isUploading ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
@@ -739,12 +738,12 @@ export function AdminDashboard() {
         =================================================================== */}
         {activeTab === "orders" && (
           <div className="space-y-4">
-            <h2 className="font-display text-xs font-bold tracking-[0.2em] text-white uppercase">
+            <h2 className="font-display text-xs font-bold tracking-[0.2em] text-black uppercase">
               SERIALIZED ORDERS ({orders.length})
             </h2>
 
             {orders.length === 0 ? (
-              <div className="border border-neutral-800 bg-neutral-950 p-12 text-center text-xs text-neutral-500">
+              <div className="border border-neutral-200 bg-white p-12 text-center text-xs text-neutral-500">
                 No orders yet. When a customer acquires a piece, their assigned garment
                 number (e.g. #44 of 200) will appear here live.
               </div>
@@ -753,26 +752,26 @@ export function AdminDashboard() {
                 {orders.map((order) => (
                   <div
                     key={order.id}
-                    className="border border-neutral-800 bg-neutral-950 p-5"
+                    className="border border-neutral-200 bg-white p-5"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
-                        <p className="text-sm font-semibold text-white">
+                        <p className="text-sm font-semibold text-black">
                           {order.customerName}{" "}
-                          <span className="font-normal text-neutral-400">
+                          <span className="font-normal text-neutral-500">
                             · {order.customerEmail}
                           </span>
                         </p>
-                        <p className="mt-1 text-xs text-neutral-500">
+                        <p className="mt-1 text-xs text-neutral-600">
                           {order.shippingAddress}
                         </p>
-                        <p className="mt-1 font-mono text-[10px] text-neutral-600">
+                        <p className="mt-1 font-mono text-[10px] text-neutral-400">
                           {order.id} · {new Date(order.createdAt).toLocaleString()}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <span className="font-display text-sm font-bold text-white">
+                        <span className="font-display text-sm font-bold text-black">
                           ${order.subtotal}USD
                         </span>
                         <select
@@ -784,7 +783,7 @@ export function AdminDashboard() {
                               e.target.value as OrderRecord["status"]
                             )
                           }
-                          className="border border-neutral-700 bg-black px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-white uppercase outline-none"
+                          className="border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase outline-none focus:border-black"
                         >
                           <option value="pending">Pending</option>
                           <option value="paid">Paid</option>
@@ -794,13 +793,13 @@ export function AdminDashboard() {
                     </div>
 
                     {order.assignedPieces && order.assignedPieces.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-800 pt-3">
+                      <div className="mt-4 flex flex-wrap gap-2 border-t border-neutral-200 pt-3">
                         {order.assignedPieces.map((p, idx) => (
                           <span
                             key={`${p.variantId}-${p.pieceNumber}-${idx}`}
-                            className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3 py-1 text-[10px] font-medium text-neutral-200"
+                            className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-[10px] font-medium text-neutral-800"
                           >
-                            <span className="font-mono font-bold text-emerald-400">
+                            <span className="font-mono font-bold text-emerald-700">
                               #{p.pieceNumber} of {p.totalForColor}
                             </span>
                             <span>{p.variantName}</span>
@@ -821,12 +820,12 @@ export function AdminDashboard() {
         =================================================================== */}
         {activeTab === "archive" && (
           <div className="space-y-4">
-            <h2 className="font-display text-xs font-bold tracking-[0.2em] text-white uppercase">
+            <h2 className="font-display text-xs font-bold tracking-[0.2em] text-black uppercase">
               COMMUNITY FILM ARCHIVE ({archive.length})
             </h2>
 
             {archive.length === 0 ? (
-              <div className="border border-neutral-800 bg-neutral-950 p-12 text-center text-xs text-neutral-500">
+              <div className="border border-neutral-200 bg-white p-12 text-center text-xs text-neutral-500">
                 No customer portrait submissions yet. Approved portraits appear in the
                 &ldquo;300 PIECES. 300 PERSPECTIVES.&rdquo; section.
               </div>
@@ -835,9 +834,9 @@ export function AdminDashboard() {
                 {archive.map((entry) => (
                   <div
                     key={entry.id}
-                    className="flex flex-col border border-neutral-800 bg-neutral-950 p-4"
+                    className="flex flex-col border border-neutral-200 bg-white p-4"
                   >
-                    <div className="aspect-[3/4] overflow-hidden bg-neutral-900">
+                    <div className="aspect-[3/4] overflow-hidden bg-neutral-100">
                       <img
                         src={entry.image}
                         alt={entry.name}
@@ -846,7 +845,7 @@ export function AdminDashboard() {
                     </div>
                     <div className="mt-3 flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-semibold text-white uppercase">
+                        <p className="text-xs font-semibold text-black uppercase">
                           {entry.pieceNumber} · {entry.name}
                         </p>
                         <p className="text-[11px] text-neutral-500">{entry.location}</p>
@@ -854,8 +853,8 @@ export function AdminDashboard() {
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase ${
                           entry.status === "approved"
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "bg-amber-500/15 text-amber-300"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
                         }`}
                       >
                         {entry.status}
@@ -870,14 +869,14 @@ export function AdminDashboard() {
                             entry.status === "approved" ? "pending" : "approved"
                           )
                         }
-                        className="flex-1 border border-neutral-700 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-white uppercase transition hover:border-white"
+                        className="flex-1 border border-neutral-300 bg-white py-1.5 text-[10px] font-semibold tracking-[0.14em] text-black uppercase transition hover:border-black hover:bg-neutral-50"
                       >
                         {entry.status === "approved" ? "Unpublish" : "Approve"}
                       </button>
                       <button
                         type="button"
                         onClick={() => deleteArchiveEntry(entry.id)}
-                        className="border border-neutral-800 px-3 py-1.5 text-neutral-500 transition hover:border-red-500/40 hover:text-red-400"
+                        className="border border-neutral-200 px-3 py-1.5 text-neutral-400 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
                         aria-label="Delete submission"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
