@@ -89,6 +89,16 @@ export interface MineralDye {
   swatchGradient: string;
 }
 
+export interface CameraScreenBox {
+  enabled: boolean;
+  left: number; // percentage 0-100
+  top: number; // percentage 0-100
+  width: number; // percentage 0-100
+  height: number; // percentage 0-100
+  borderRadius: number; // px
+  showCrosshair: boolean;
+}
+
 export interface Product {
   id: string;
   eyebrow: string;
@@ -103,6 +113,7 @@ export interface Product {
   variants: ColorVariant[];
   siteImages: SiteImages;
   siteCopy: SiteCopy;
+  cameraScreenBox: CameraScreenBox;
   updatedAt?: string;
 }
 

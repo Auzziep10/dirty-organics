@@ -41,7 +41,9 @@ import {
   updateOrderStatus,
   uploadStoreImage,
 } from "../lib/storeService";
+import { CameraCutoutEditor } from "../components/CameraCutoutEditor";
 import {
+  DEFAULT_CAMERA_SCREEN_BOX,
   DEFAULT_PRODUCT,
   DEFAULT_SITE_COPY,
   DEFAULT_SITE_IMAGES,
@@ -166,8 +168,6 @@ const SITE_IMAGE_SLOTS: Array<{
   { key: "cottonFieldBw", label: "B&W Cotton Bales & Truck", section: "03 · Origin" },
   { key: "mineralDyes", label: "5 Mineral Pigment Piles", section: "04 · Pigments" },
   { key: "atelierReverse", label: "Deconstructed Atelier Flat-Lay", section: "05 · Construction" },
-  { key: "cameraScreenPhoto", label: "Photo Inside Camera Viewfinder", section: "06 · Film Feature" },
-  { key: "cameraViewfinder", label: "Hasselblad Camera Frame", section: "06 · Film Feature" },
   { key: "lookbook1", label: "Lookbook Portrait #1", section: "07 · Community" },
   { key: "lookbook2", label: "Lookbook Portrait #2", section: "07 · Community" },
   { key: "lookbook3", label: "Lookbook Portrait #3", section: "07 · Community" },
@@ -1052,6 +1052,7 @@ export function AdminDashboard() {
                   updateProductDraft((p) => ({
                     ...p,
                     siteImages: { ...DEFAULT_SITE_IMAGES },
+                    cameraScreenBox: { ...DEFAULT_CAMERA_SCREEN_BOX },
                   }))
                 }
                 className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3.5 py-2 text-[10px] font-medium tracking-[0.16em] text-neutral-600 uppercase transition hover:border-black hover:text-black"
@@ -1060,6 +1061,32 @@ export function AdminDashboard() {
                 Reset All Defaults
               </button>
             </div>
+
+            {/* Interactive Camera Frame & Manual Screen Cutout Editor */}
+            <CameraCutoutEditor
+              cameraImage={product.siteImages.cameraViewfinder}
+              screenImage={product.siteImages.cameraScreenPhoto}
+              box={product.cameraScreenBox}
+              uploadingCamera={uploadingSlot === "cameraViewfinder"}
+              uploadingScreen={uploadingSlot === "cameraScreenPhoto"}
+              onChangeBox={(nextBox) =>
+                updateProductDraft((p) => ({ ...p, cameraScreenBox: nextBox }))
+              }
+              onChangeCameraUrl={(url) =>
+                updateProductDraft((p) => ({
+                  ...p,
+                  siteImages: { ...p.siteImages, cameraViewfinder: url },
+                }))
+              }
+              onChangeScreenUrl={(url) =>
+                updateProductDraft((p) => ({
+                  ...p,
+                  siteImages: { ...p.siteImages, cameraScreenPhoto: url },
+                }))
+              }
+              onUploadCamera={(file) => handleUploadSiteImage("cameraViewfinder", file)}
+              onUploadScreen={(file) => handleUploadSiteImage("cameraScreenPhoto", file)}
+            />
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {SITE_IMAGE_SLOTS.map((slot) => {

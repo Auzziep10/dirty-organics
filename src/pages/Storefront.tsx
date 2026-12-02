@@ -606,36 +606,42 @@ export function Storefront() {
               {product.siteCopy.filmBoldLine}
             </p>
 
-            {/* Layered Hasselblad Camera + Swappable Viewfinder Screen Image */}
-            <div className="relative mx-auto my-8 w-full max-w-[362px]">
+            {/* Layered Camera + Admin-Cutout Viewfinder Screen Image */}
+            <div className="relative mx-auto my-10 w-full max-w-[460px] sm:max-w-[540px]">
               <img
                 src={product.siteImages.cameraViewfinder}
                 alt="Overhead vintage Hasselblad medium-format waist-level viewfinder camera"
                 className="block w-full select-none mix-blend-multiply"
               />
-              {/* Swappable photo locked cleanly inside the square waist-level viewfinder glass */}
-              <div
-                className="pointer-events-none absolute overflow-hidden bg-black"
-                style={{
-                  left: "23.2%",
-                  top: "35.94%",
-                  width: "38.4%",
-                  height: "28.8%",
-                }}
-              >
-                <img
-                  src={product.siteImages.cameraScreenPhoto}
-                  alt="Dirty Archive portrait inside camera viewfinder"
-                  className="h-full w-full object-cover"
-                />
-                {/* Authentic Hasselblad ground-glass focusing crosshair overlay for custom uploads */}
-                {product.siteImages.cameraScreenPhoto !== "/images/camera-screen-default.jpg" && (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="absolute h-[1px] w-[42%] bg-black/75" />
-                    <span className="absolute h-[42%] w-[1px] bg-black/75" />
-                  </div>
-                )}
-              </div>
+              {/* Swappable photo locked inside the admin-defined cutout rectangle */}
+              {product.cameraScreenBox.enabled && (
+                <div
+                  className="pointer-events-none absolute overflow-hidden bg-black"
+                  style={{
+                    left: `${product.cameraScreenBox.left}%`,
+                    top: `${product.cameraScreenBox.top}%`,
+                    width: `${product.cameraScreenBox.width}%`,
+                    height: `${product.cameraScreenBox.height}%`,
+                    borderRadius: `${product.cameraScreenBox.borderRadius}px`,
+                  }}
+                >
+                  {product.siteImages.cameraScreenPhoto && (
+                    <img
+                      src={product.siteImages.cameraScreenPhoto}
+                      alt="Dirty Archive portrait inside camera viewfinder"
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                  {product.cameraScreenBox.showCrosshair &&
+                    product.siteImages.cameraScreenPhoto !==
+                      "/images/camera-screen-default.jpg" && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="absolute h-[1px] w-[42%] bg-black/75" />
+                        <span className="absolute h-[42%] w-[1px] bg-black/75" />
+                      </div>
+                    )}
+                </div>
+              )}
             </div>
 
             <p className="text-[11px] font-normal text-[#444444]">

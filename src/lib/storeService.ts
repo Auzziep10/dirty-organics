@@ -15,6 +15,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { COLLECTIONS, db, storage } from "./firebase";
 import {
   DEFAULT_ARCHIVE,
+  DEFAULT_CAMERA_SCREEN_BOX,
   DEFAULT_PRODUCT,
   DEFAULT_SITE_COPY,
   DEFAULT_SITE_IMAGES,
@@ -47,6 +48,10 @@ function mergeProduct(raw?: Partial<Product>): Product {
     siteCopy: {
       ...DEFAULT_SITE_COPY,
       ...(raw.siteCopy ?? {}),
+    },
+    cameraScreenBox: {
+      ...DEFAULT_CAMERA_SCREEN_BOX,
+      ...(raw.cameraScreenBox ?? {}),
     },
   };
 }

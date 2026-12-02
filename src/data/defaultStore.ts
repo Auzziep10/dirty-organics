@@ -1,4 +1,21 @@
-import { ArchiveEntry, MineralDye, Product, SiteCopy, SiteImages } from "../types/store";
+import {
+  ArchiveEntry,
+  CameraScreenBox,
+  MineralDye,
+  Product,
+  SiteCopy,
+  SiteImages,
+} from "../types/store";
+
+export const DEFAULT_CAMERA_SCREEN_BOX: CameraScreenBox = {
+  enabled: true,
+  left: 23.2,
+  top: 35.94,
+  width: 38.4,
+  height: 28.8,
+  borderRadius: 0,
+  showCrosshair: true,
+};
 
 export const DEFAULT_SITE_IMAGES: SiteImages = {
   heroStudio: "/images/hero-studio.jpg",
@@ -147,6 +164,7 @@ export const DEFAULT_PRODUCT: Product = {
   ],
   siteImages: DEFAULT_SITE_IMAGES,
   siteCopy: DEFAULT_SITE_COPY,
+  cameraScreenBox: DEFAULT_CAMERA_SCREEN_BOX,
 };
 
 export const MINERAL_DYES: MineralDye[] = [
