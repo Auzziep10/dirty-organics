@@ -24,10 +24,27 @@ import {
   ArchiveEntry,
   AssignedPiece,
   CartItem,
+  GarmentSize,
   OrderRecord,
   Product,
+  SizeInventory,
   StructuredAddress,
 } from "../types/store";
+
+const ALL_SIZES: GarmentSize[] = ["S", "M", "L", "XL"];
+
+export function sumSizeInventory(inv: SizeInventory): {
+  totalQuantity: number;
+  soldCount: number;
+} {
+  let totalQuantity = 0;
+  let soldCount = 0;
+  for (const s of ALL_SIZES) {
+    totalQuantity += Math.max(0, Number(inv[s]?.total) || 0);
+    soldCount += Math.max(0, Number(inv[s]?.sold) || 0);
+  }
+  return { totalQuantity, soldCount };
+}
 
 function mergeProduct(raw?: Partial<Product>): Product {
   if (!raw) return DEFAULT_PRODUCT;
@@ -39,9 +56,24 @@ function mergeProduct(raw?: Partial<Product>): Product {
         ? raw.variants.map((v, i) => {
             const fallback =
               DEFAULT_PRODUCT.variants[i] ?? DEFAULT_PRODUCT.variants[0];
+            const sizeInventory: SizeInventory = {
+              S: v.sizeInventory?.S ?? fallback.sizeInventory.S,
+              M: v.sizeInventory?.M ?? fallback.sizeInventory.M,
+              L: v.sizeInventory?.L ?? fallback.sizeInventory.L,
+              XL: v.sizeInventory?.XL ?? fallback.sizeInventory.XL,
+            };
+            const sums = v.sizeInventory
+              ? sumSizeInventory(sizeInventory)
+              : {
+                  totalQuantity: v.totalQuantity ?? fallback.totalQuantity,
+                  soldCount: v.soldCount ?? fallback.soldCount,
+                };
             return {
               ...fallback,
               ...v,
+              sizeInventory,
+              totalQuantity: sums.totalQuantity,
+              soldCount: sums.soldCount,
               detailImages:
                 Array.isArray(v.detailImages) && v.detailImages.length === 3
                   ? (v.detailImages as [string, string, string])
@@ -261,13 +293,25 @@ export async function finalizePaidOrderAndAssignPieces(input: {
       ? mergeProduct(prodSnap.data() as Partial<Product>)
       : mergeProduct();
 
-    const updatedVariants = currentProduct.variants.map((v) => ({ ...v }));
+    const updatedVariants = currentProduct.variants.map((v) => ({
+      ...v,
+      sizeInventory: {
+        S: { ...v.sizeInventory.S },
+        M: { ...v.sizeInventory.M },
+        L: { ...v.sizeInventory.L },
+        XL: { ...v.sizeInventory.XL },
+      },
+    }));
     const pieces: AssignedPiece[] = [];
 
     for (const item of currentOrder.items) {
       const variant = updatedVariants.find((v) => v.id === item.variantId);
       if (!variant) continue;
+      const sizeBucket = variant.sizeInventory[item.size];
       for (let i = 0; i < item.quantity; i++) {
+        if (sizeBucket) {
+          sizeBucket.sold = Math.min(sizeBucket.total, sizeBucket.sold + 1);
+        }
         variant.soldCount = Math.min(variant.totalQuantity, variant.soldCount + 1);
         pieces.push({
           variantId: variant.id,
@@ -277,6 +321,9 @@ export async function finalizePaidOrderAndAssignPieces(input: {
           totalForColor: variant.totalQuantity,
         });
       }
+      const sums = sumSizeInventory(variant.sizeInventory);
+      variant.totalQuantity = sums.totalQuantity;
+      variant.soldCount = sums.soldCount;
     }
 
     tx.set(

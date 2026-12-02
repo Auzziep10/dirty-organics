@@ -124,6 +124,12 @@ export const DEFAULT_PRODUCT: Product = {
         "/images/detail-model-female.jpg",
         "/images/detail-model-male.jpg",
       ],
+      sizeInventory: {
+        S: { total: 30, sold: 6 },
+        M: { total: 60, sold: 14 },
+        L: { total: 70, sold: 16 },
+        XL: { total: 40, sold: 7 },
+      },
       totalQuantity: 200,
       soldCount: 43, // Next buyer receives 44 of 200
     },
@@ -142,6 +148,12 @@ export const DEFAULT_PRODUCT: Product = {
         "/images/detail-model-female.jpg",
         "/images/detail-model-male.jpg",
       ],
+      sizeInventory: {
+        S: { total: 30, sold: 3 },
+        M: { total: 60, sold: 6 },
+        L: { total: 70, sold: 6 },
+        XL: { total: 40, sold: 3 },
+      },
       totalQuantity: 200,
       soldCount: 18, // Next buyer receives 19 of 200
     },
@@ -160,6 +172,12 @@ export const DEFAULT_PRODUCT: Product = {
         "/images/detail-model-female.jpg",
         "/images/detail-model-male.jpg",
       ],
+      sizeInventory: {
+        S: { total: 30, sold: 4 },
+        M: { total: 60, sold: 8 },
+        L: { total: 70, sold: 10 },
+        XL: { total: 40, sold: 5 },
+      },
       totalQuantity: 200,
       soldCount: 27, // Next buyer receives 28 of 200
     },
@@ -178,6 +196,12 @@ export const DEFAULT_PRODUCT: Product = {
         "/images/detail-model-female.jpg",
         "/images/detail-model-male.jpg",
       ],
+      sizeInventory: {
+        S: { total: 30, sold: 2 },
+        M: { total: 60, sold: 3 },
+        L: { total: 70, sold: 4 },
+        XL: { total: 40, sold: 2 },
+      },
       totalQuantity: 200,
       soldCount: 11, // Next buyer receives 12 of 200
     },

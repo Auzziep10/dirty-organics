@@ -30,6 +30,7 @@ import {
   subscribeToAllArchive,
   subscribeToOrders,
   subscribeToPrimaryProduct,
+  sumSizeInventory,
   updateArchiveStatus,
   updateOrderShipping,
   updateOrderStatus,
@@ -837,103 +838,118 @@ export function AdminDashboard() {
                         </div>
                       </div>
 
-                      {/* Quantity & Sold Controls */}
-                      <div className="mt-5 grid grid-cols-2 gap-4 border-t border-neutral-200 pt-4">
-                        <div>
-                          <label className="block text-[9px] font-medium tracking-[0.18em] text-neutral-500 uppercase">
-                            Total Pieces Available
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            value={variant.totalQuantity}
-                            onChange={(e) => {
-                              const val = Math.max(0, Number(e.target.value) || 0);
-                              updateProductDraft((p) => ({
-                                ...p,
-                                variants: p.variants.map((v) =>
-                                  v.id === variant.id
-                                    ? {
-                                        ...v,
-                                        totalQuantity: val,
-                                        soldCount: Math.min(v.soldCount, val),
-                                      }
-                                    : v
-                                ),
-                              }));
-                            }}
-                            className="mt-1.5 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black outline-none focus:border-black"
-                          />
+                      {/* Pre-Order Size Spread Grid (S / M / L / XL) */}
+                      <div className="mt-5 border-t border-neutral-200 pt-4">
+                        <div className="mb-2.5 flex items-center justify-between">
+                          <span className="text-[9px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                            Pre-Order Size Spread (Locks Out Automatically at 0)
+                          </span>
+                          <span className="text-[10px] font-medium text-neutral-500">
+                            {variant.soldCount} / {variant.totalQuantity} claimed
+                          </span>
                         </div>
 
-                        <div>
-                          <label className="block text-[9px] font-medium tracking-[0.18em] text-neutral-500 uppercase">
-                            Claimed So Far
-                          </label>
-                          <div className="mt-1.5 flex items-center border border-neutral-300 bg-white">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateProductDraft((p) => ({
-                                  ...p,
-                                  variants: p.variants.map((v) =>
-                                    v.id === variant.id
-                                      ? { ...v, soldCount: Math.max(0, v.soldCount - 1) }
-                                      : v
-                                  ),
-                                }))
-                              }
-                              className="px-2.5 py-2 text-neutral-500 hover:text-black"
-                              aria-label="Decrease claimed count"
-                            >
-                              <Minus className="h-3.5 w-3.5" />
-                            </button>
-                            <input
-                              type="number"
-                              min={0}
-                              max={variant.totalQuantity}
-                              value={variant.soldCount}
-                              onChange={(e) => {
-                                const val = Math.max(
-                                  0,
-                                  Math.min(
-                                    variant.totalQuantity,
-                                    Number(e.target.value) || 0
-                                  )
-                                );
-                                updateProductDraft((p) => ({
-                                  ...p,
-                                  variants: p.variants.map((v) =>
-                                    v.id === variant.id ? { ...v, soldCount: val } : v
-                                  ),
-                                }));
-                              }}
-                              className="w-full bg-transparent text-center text-sm text-black outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateProductDraft((p) => ({
-                                  ...p,
-                                  variants: p.variants.map((v) =>
-                                    v.id === variant.id
-                                      ? {
-                                          ...v,
-                                          soldCount: Math.min(
-                                            v.totalQuantity,
-                                            v.soldCount + 1
-                                          ),
-                                        }
-                                      : v
-                                  ),
-                                }))
-                              }
-                              className="px-2.5 py-2 text-neutral-500 hover:text-black"
-                              aria-label="Increase claimed count"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                        <div className="grid grid-cols-4 gap-2">
+                          {(["S", "M", "L", "XL"] as const).map((sz) => {
+                            const bucket = variant.sizeInventory?.[sz] ?? {
+                              total: 0,
+                              sold: 0,
+                            };
+                            const szLeft = Math.max(0, bucket.total - bucket.sold);
+                            const szOut = szLeft === 0;
+
+                            const updateSizeField = (
+                              field: "total" | "sold",
+                              rawVal: number
+                            ) => {
+                              updateProductDraft((p) => ({
+                                ...p,
+                                variants: p.variants.map((v) => {
+                                  if (v.id !== variant.id) return v;
+                                  const nextInv = {
+                                    ...v.sizeInventory,
+                                    [sz]: {
+                                      ...v.sizeInventory[sz],
+                                      [field]: Math.max(0, rawVal),
+                                    },
+                                  };
+                                  // Ensure sold never exceeds total
+                                  if (nextInv[sz].sold > nextInv[sz].total) {
+                                    nextInv[sz].sold = nextInv[sz].total;
+                                  }
+                                  const sums = sumSizeInventory(nextInv);
+                                  return {
+                                    ...v,
+                                    sizeInventory: nextInv,
+                                    totalQuantity: sums.totalQuantity,
+                                    soldCount: sums.soldCount,
+                                  };
+                                }),
+                              }));
+                            };
+
+                            return (
+                              <div
+                                key={sz}
+                                className={`border p-2 ${
+                                  szOut
+                                    ? "border-red-200 bg-red-50/40"
+                                    : "border-neutral-200 bg-[#fafafa]"
+                                }`}
+                              >
+                                <div className="mb-1.5 flex items-center justify-between">
+                                  <span className="text-[11px] font-bold text-black">
+                                    {sz}
+                                  </span>
+                                  <span
+                                    className={`text-[9px] font-bold uppercase ${
+                                      szOut ? "text-red-600" : "text-emerald-700"
+                                    }`}
+                                  >
+                                    {szOut ? "OUT" : `${szLeft} left`}
+                                  </span>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                  <div>
+                                    <label className="block text-[8px] tracking-[0.12em] text-neutral-500 uppercase">
+                                      Total
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      value={bucket.total}
+                                      onChange={(e) =>
+                                        updateSizeField(
+                                          "total",
+                                          Number(e.target.value) || 0
+                                        )
+                                      }
+                                      className="mt-0.5 w-full border border-neutral-300 bg-white px-1.5 py-1 text-xs text-black outline-none focus:border-black"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[8px] tracking-[0.12em] text-neutral-500 uppercase">
+                                      Sold
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={bucket.total}
+                                      value={bucket.sold}
+                                      onChange={(e) =>
+                                        updateSizeField(
+                                          "sold",
+                                          Number(e.target.value) || 0
+                                        )
+                                      }
+                                      className="mt-0.5 w-full border border-neutral-300 bg-white px-1.5 py-1 text-xs text-black outline-none focus:border-black"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
 

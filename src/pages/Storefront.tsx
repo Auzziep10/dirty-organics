@@ -44,11 +44,28 @@ export function Storefront() {
   const activeVariant =
     product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
 
+  const getRemainingForSize = (size: GarmentSize) => {
+    const bucket = activeVariant.sizeInventory?.[size];
+    if (!bucket) return Math.max(0, activeVariant.totalQuantity - activeVariant.soldCount);
+    return Math.max(0, bucket.total - bucket.sold);
+  };
+
+  // Auto-select first available size if current size is sold out for the chosen color
+  useEffect(() => {
+    if (getRemainingForSize(selectedSize) === 0) {
+      const firstAvailable = product.sizes.find((s) => getRemainingForSize(s) > 0);
+      if (firstAvailable) setSelectedSize(firstAvailable);
+    }
+  }, [activeVariant.id, product]);
+
   const remainingForColor = Math.max(
     0,
     activeVariant.totalQuantity - activeVariant.soldCount
   );
-  const isSoldOut = remainingForColor === 0;
+  const remainingForSelectedSize = getRemainingForSize(selectedSize);
+  const isColorSoldOut = remainingForColor === 0;
+  const isSelectedSizeSoldOut = remainingForSelectedSize === 0;
+  const isSoldOut = isColorSoldOut || isSelectedSizeSoldOut;
   const nextPieceNumber = Math.min(
     activeVariant.totalQuantity,
     activeVariant.soldCount + 1
@@ -341,17 +358,24 @@ export function Storefront() {
                   aria-label="Select garment size"
                 >
                   {product.sizes.map((size) => {
-                    const isSelected = selectedSize === size;
+                    const sizeRemaining = getRemainingForSize(size);
+                    const sizeOut = sizeRemaining === 0;
+                    const isSelected = selectedSize === size && !sizeOut;
                     return (
                       <button
                         key={size}
                         type="button"
-                        disabled={isSoldOut}
+                        disabled={sizeOut}
+                        title={
+                          sizeOut
+                            ? `Size ${size} sold out`
+                            : `${sizeRemaining} left in Size ${size}`
+                        }
                         onClick={() => setSelectedSize(size)}
                         aria-pressed={isSelected}
                         className={`flex h-[34px] w-[42px] items-center justify-center rounded-[3px] border text-[9.5px] font-medium transition ${
-                          isSoldOut
-                            ? "cursor-not-allowed border-neutral-200 text-neutral-300"
+                          sizeOut
+                            ? "cursor-not-allowed border-neutral-200 bg-neutral-50 text-neutral-300 line-through"
                             : isSelected
                             ? "border-[#1c1c1c] bg-[#1c1c1c] text-white"
                             : "border-neutral-400 bg-white text-neutral-700 hover:border-black hover:text-black"
@@ -373,7 +397,11 @@ export function Storefront() {
                       : "bg-[#1f1f1f] text-white hover:bg-black active:scale-[0.99]"
                   }`}
                 >
-                  {isSoldOut ? "EDITION SOLD OUT" : product.siteCopy.buyBoxCtaLabel}
+                  {isColorSoldOut
+                    ? "EDITION SOLD OUT"
+                    : isSelectedSizeSoldOut
+                    ? `SIZE ${selectedSize} SOLD OUT`
+                    : product.siteCopy.buyBoxCtaLabel}
                 </button>
               </div>
 

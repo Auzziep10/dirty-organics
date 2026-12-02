@@ -1,5 +1,12 @@
 export type GarmentSize = "S" | "M" | "L" | "XL";
 
+export interface SizeStock {
+  total: number;
+  sold: number;
+}
+
+export type SizeInventory = Record<GarmentSize, SizeStock>;
+
 export interface ColorVariant {
   id: string;
   name: string; // e.g., "MINERAL INFUSED COAL"
@@ -10,8 +17,9 @@ export interface ColorVariant {
   swatchGradient: string;
   image: string;
   detailImages?: [string, string, string];
-  totalQuantity: number; // Total pieces in this color's drop (e.g. 200)
-  soldCount: number; // Number of pieces already claimed (next buyer gets soldCount + 1)
+  sizeInventory: SizeInventory;
+  totalQuantity: number; // Sum of S+M+L+XL totals (e.g. 200)
+  soldCount: number; // Sum of S+M+L+XL sold (next buyer gets soldCount + 1)
 }
 
 export interface SiteImages {

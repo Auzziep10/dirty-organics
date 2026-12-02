@@ -17,14 +17,19 @@ export function CartDrawer({ product }: CartDrawerProps) {
 
   if (!isOpen) return null;
 
-  const getNextPieceForVariant = (variantId: string) => {
+  const getNextPieceForVariant = (variantId: string, size?: string) => {
     const v = product.variants.find((item) => item.id === variantId);
     if (!v) return null;
-    const remaining = Math.max(0, v.totalQuantity - v.soldCount);
+    const colorRemaining = Math.max(0, v.totalQuantity - v.soldCount);
+    const sizeBucket =
+      size && v.sizeInventory ? v.sizeInventory[size as keyof typeof v.sizeInventory] : null;
+    const sizeRemaining = sizeBucket
+      ? Math.max(0, sizeBucket.total - sizeBucket.sold)
+      : colorRemaining;
     return {
       nextNumber: Math.min(v.totalQuantity, v.soldCount + 1),
       total: v.totalQuantity,
-      remaining,
+      remaining: Math.min(colorRemaining, sizeRemaining),
     };
   };
 
@@ -34,12 +39,14 @@ export function CartDrawer({ product }: CartDrawerProps) {
     setError(null);
 
     try {
-      // 1. Validate live stock before starting Stripe Checkout
+      // 1. Validate live per-size stock before starting Stripe Checkout
       for (const item of items) {
-        const live = getNextPieceForVariant(item.variantId);
+        const live = getNextPieceForVariant(item.variantId, item.size);
         if (!live || item.quantity > live.remaining) {
           throw new Error(
-            `Only ${live?.remaining ?? 0} piece(s) left in ${item.variantName}.`
+            live?.remaining
+              ? `Only ${live.remaining} piece(s) left in ${item.variantName} (Size ${item.size}).`
+              : `${item.variantName} (Size ${item.size}) is sold out.`
           );
         }
       }
