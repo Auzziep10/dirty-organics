@@ -1,13 +1,28 @@
-export type GarmentSize = "S" | "M" | "L" | "XL" | "XXL";
+export type GarmentSize = "S" | "M" | "L" | "XL";
 
 export interface ColorVariant {
   id: string;
-  name: string;
-  label: string;
+  name: string; // e.g., "MINERAL INFUSED COAL"
+  label: string; // e.g., "COAL"
   hex: string;
   swatchGradient: string;
   image: string;
-  stock: number;
+  totalQuantity: number; // Total pieces in this color's drop (e.g. 200)
+  soldCount: number; // Number of pieces already claimed (next buyer gets soldCount + 1)
+}
+
+export interface SiteImages {
+  heroStudio: string;
+  detailCollar: string;
+  detailModelFemale: string;
+  detailModelMale: string;
+  cottonFieldBw: string;
+  mineralDyes: string;
+  atelierReverse: string;
+  cameraViewfinder: string;
+  lookbook1: string;
+  lookbook2: string;
+  lookbook3: string;
 }
 
 export interface MineralDye {
@@ -26,16 +41,11 @@ export interface Product {
   currency: string;
   description: string;
   editionTotal: number;
-  editionRemaining: number;
   editionCaption: string;
-  shippingNote: string;
   sizes: GarmentSize[];
   variants: ColorVariant[];
-  detailImages: {
-    collar: string;
-    modelFemale: string;
-    modelMale: string;
-  };
+  siteImages: SiteImages;
+  updatedAt?: string;
 }
 
 export interface ArchiveEntry {
@@ -61,11 +71,21 @@ export interface CartItem {
   image: string;
 }
 
+export interface AssignedPiece {
+  variantId: string;
+  variantName: string;
+  size: GarmentSize;
+  pieceNumber: number;
+  totalForColor: number;
+}
+
 export interface OrderRecord {
+  id?: string;
   customerEmail: string;
   customerName: string;
   shippingAddress: string;
   items: CartItem[];
+  assignedPieces: AssignedPiece[];
   subtotal: number;
   status: "pending" | "paid" | "fulfilled";
   createdAt: string;

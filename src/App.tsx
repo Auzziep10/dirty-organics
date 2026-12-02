@@ -1,7 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { CartProvider } from "./context/CartContext";
 import { Storefront } from "./pages/Storefront";
-import { AdminPlaceholder } from "./pages/AdminPlaceholder";
+import { AdminDashboard } from "./pages/AdminDashboard";
 
 export function App() {
   return (
@@ -9,7 +9,7 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Storefront />} />
-          <Route path="/admin" element={<AdminPlaceholder />} />
+          <Route path="/admin" element={<AdminDashboard />} />
         </Routes>
       </BrowserRouter>
     </CartProvider>

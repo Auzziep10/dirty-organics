@@ -1,9 +1,14 @@
 import React, { useState } from "react";
 import { X, Minus, Plus, Check, ArrowRight } from "lucide-react";
 import { useCart } from "../context/CartContext";
-import { createOrder } from "../lib/storeService";
+import { claimPiecesAndCreateOrder } from "../lib/storeService";
+import { AssignedPiece, Product } from "../types/store";
 
-export function CartDrawer() {
+interface CartDrawerProps {
+  product: Product;
+}
+
+export function CartDrawer({ product }: CartDrawerProps) {
   const { items, isOpen, subtotal, closeCart, updateQuantity, removeItem, clearCart } =
     useCart();
   const [step, setStep] = useState<"bag" | "checkout" | "confirmed">("bag");
@@ -12,6 +17,7 @@ export function CartDrawer() {
   const [shippingAddress, setShippingAddress] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
+  const [assignedPieces, setAssignedPieces] = useState<AssignedPiece[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -19,8 +25,22 @@ export function CartDrawer() {
   const handleClose = () => {
     closeCart();
     if (step === "confirmed") {
-      setTimeout(() => setStep("bag"), 250);
+      setTimeout(() => {
+        setStep("bag");
+        setAssignedPieces([]);
+      }, 250);
     }
+  };
+
+  const getNextPieceForVariant = (variantId: string) => {
+    const v = product.variants.find((item) => item.id === variantId);
+    if (!v) return null;
+    const remaining = Math.max(0, v.totalQuantity - v.soldCount);
+    return {
+      nextNumber: Math.min(v.totalQuantity, v.soldCount + 1),
+      total: v.totalQuantity,
+      remaining,
+    };
   };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -32,23 +52,21 @@ export function CartDrawer() {
     setSubmitting(true);
     setError(null);
     try {
-      const id = await createOrder({
+      const result = await claimPiecesAndCreateOrder({
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
         shippingAddress: shippingAddress.trim(),
         items,
         subtotal,
-        status: "pending",
-        createdAt: new Date().toISOString(),
       });
-      setOrderId(id);
+      setOrderId(result.orderId);
+      setAssignedPieces(result.assignedPieces);
       clearCart();
       setStep("confirmed");
-    } catch {
-      // Even if Firestore rules block anonymous writes before admin config, keep UX clear
-      setOrderId(`DO-${Math.floor(100000 + Math.random() * 900000)}`);
-      clearCart();
-      setStep("confirmed");
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not complete order. Please try again.";
+      setError(message);
     } finally {
       setSubmitting(false);
     }
@@ -67,14 +85,14 @@ export function CartDrawer() {
         <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-5">
           <div>
             <p className="text-[10px] font-medium tracking-[0.22em] text-neutral-500 uppercase">
-              DIRTY ORGANICS
+              DIRTY ORGANICS · LIVE DROP
             </p>
             <h2 className="font-display text-sm font-bold tracking-[0.12em] uppercase">
               {step === "bag"
                 ? `YOUR BAG (${items.reduce((a, b) => a + b.quantity, 0)})`
                 : step === "checkout"
-                ? "RESERVE YOUR PIECE"
-                : "ORDER RECORDED"}
+                ? "ACQUIRE YOUR PIECE"
+                : "PIECE ASSIGNED"}
             </h2>
           </div>
           <button
@@ -90,27 +108,50 @@ export function CartDrawer() {
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {step === "confirmed" ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-black text-white">
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#1a1a1a] text-white">
                 <Check className="h-5 w-5" />
               </div>
               <p className="text-[10px] tracking-[0.24em] text-neutral-500 uppercase">
-                DROP 01 RESERVATION
+                DROP 01 · SERIALIZED ASSIGNMENT
               </p>
               <h3 className="font-display mt-2 text-xl font-bold tracking-tight uppercase">
                 THANK YOU, {customerName.split(" ")[0] || "FRIEND"}.
               </h3>
-              <p className="mt-3 max-w-xs text-xs leading-relaxed text-neutral-600">
-                Your serialized piece reservation has been logged. Confirmation details
-                will be sent to <span className="font-medium text-black">{customerEmail}</span>.
+              <p className="mt-2 max-w-xs text-xs leading-relaxed text-neutral-600">
+                Your numbered garment{assignedPieces.length > 1 ? "s have" : " has"} been
+                permanently reserved under{" "}
+                <span className="font-medium text-black">{customerEmail}</span>.
               </p>
+
+              {assignedPieces.length > 0 && (
+                <div className="mt-5 w-full space-y-2 border-t border-b border-neutral-200 py-4 text-left">
+                  {assignedPieces.map((piece, idx) => (
+                    <div
+                      key={`${piece.variantId}-${piece.pieceNumber}-${idx}`}
+                      className="flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <p className="font-semibold tracking-[0.06em] text-black uppercase">
+                          {piece.variantName}
+                        </p>
+                        <p className="text-[11px] text-neutral-500">Size {piece.size}</p>
+                      </div>
+                      <span className="rounded-full bg-neutral-100 px-3 py-1 font-mono text-[11px] font-semibold text-black">
+                        #{piece.pieceNumber} of {piece.totalForColor}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {orderId && (
-                <p className="mt-4 rounded-full border border-neutral-200 px-4 py-1.5 font-mono text-[11px] text-neutral-700">
-                  REF · {orderId.slice(0, 12).toUpperCase()}
+                <p className="mt-4 font-mono text-[10px] tracking-[0.14em] text-neutral-400 uppercase">
+                  ORDER REF · {orderId.slice(0, 12).toUpperCase()}
                 </p>
               )}
               <button
                 onClick={handleClose}
-                className="mt-8 rounded-full bg-black px-8 py-3 text-[11px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-neutral-800"
+                className="mt-7 rounded-full bg-[#1a1a1a] px-8 py-3 text-[11px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-black"
               >
                 RETURN TO STORE
               </button>
@@ -119,11 +160,11 @@ export function CartDrawer() {
             <form id="do-checkout-form" onSubmit={handlePlaceOrder} className="space-y-5">
               <div className="rounded-lg bg-neutral-50 p-4 text-xs text-neutral-600">
                 <div className="flex justify-between font-medium text-black">
-                  <span>{items.reduce((a, b) => a + b.quantity, 0)} Item(s)</span>
-                  <span>${subtotal} USD</span>
+                  <span>{items.reduce((a, b) => a + b.quantity, 0)} Serialized Piece(s)</span>
+                  <span>${subtotal}USD</span>
                 </div>
                 <p className="mt-1 text-[11px] text-neutral-500">
-                  Free insured US shipping. Serialized edition number assigned upon fulfillment.
+                  Your exact garment number is locked atomically upon submission.
                 </p>
               </div>
 
@@ -169,73 +210,87 @@ export function CartDrawer() {
                 />
               </div>
 
-              {error && <p className="text-xs text-red-600">{error}</p>}
+              {error && <p className="text-xs font-medium text-red-600">{error}</p>}
             </form>
           ) : items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <p className="text-[11px] tracking-[0.2em] text-neutral-400 uppercase">
                 YOUR BAG IS EMPTY
               </p>
-              <p className="mt-2 max-w-[220px] text-xs leading-relaxed text-neutral-500">
-                Select a mineral colorway and size from Drop 01 to reserve your piece.
+              <p className="mt-2 max-w-[230px] text-xs leading-relaxed text-neutral-500">
+                Select a mineral colorway and size from Drop 01 to acquire your numbered piece.
               </p>
             </div>
           ) : (
             <ul className="divide-y divide-neutral-200">
-              {items.map((item) => (
-                <li
-                  key={`${item.variantId}-${item.size}`}
-                  className="flex gap-4 py-5 first:pt-0"
-                >
-                  <div className="h-20 w-20 shrink-0 overflow-hidden bg-neutral-50 p-1">
-                    <img
-                      src={item.image}
-                      alt={`${item.productName} - ${item.variantName}`}
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-display text-xs font-bold tracking-[0.06em] uppercase">
-                          {item.productName}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-neutral-500">
-                          {item.variantName} · Size {item.size}
-                        </p>
-                      </div>
-                      <p className="text-xs font-medium">${item.price * item.quantity}</p>
+              {items.map((item) => {
+                const live = getNextPieceForVariant(item.variantId);
+                return (
+                  <li
+                    key={`${item.variantId}-${item.size}`}
+                    className="flex gap-4 py-5 first:pt-0"
+                  >
+                    <div className="h-20 w-20 shrink-0 overflow-hidden bg-neutral-50 p-1">
+                      <img
+                        src={item.image}
+                        alt={`${item.productName} - ${item.variantName}`}
+                        className="h-full w-full object-contain mix-blend-multiply"
+                      />
                     </div>
-                    <div className="mt-3 flex items-center justify-between">
-                      <div className="inline-flex items-center rounded-full border border-neutral-200">
+                    <div className="flex flex-1 flex-col justify-between">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-display text-xs font-bold tracking-[0.06em] uppercase">
+                            {item.productName}
+                          </p>
+                          <p className="mt-0.5 text-[10px] tracking-[0.06em] text-neutral-500 uppercase">
+                            {item.variantName} · Size {item.size}
+                          </p>
+                          {live && live.remaining > 0 && (
+                            <p className="mt-1 text-[10px] font-medium text-black">
+                              Next piece:{" "}
+                              {item.quantity > 1
+                                ? `#${live.nextNumber}–#${Math.min(
+                                    live.total,
+                                    live.nextNumber + item.quantity - 1
+                                  )} of ${live.total}`
+                                : `#${live.nextNumber} of ${live.total}`}
+                            </p>
+                          )}
+                        </div>
+                        <p className="text-xs font-medium">${item.price * item.quantity}</p>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <div className="inline-flex items-center rounded-full border border-neutral-200">
+                          <button
+                            onClick={() => updateQuantity(item.variantId, item.size, -1)}
+                            className="px-2.5 py-1 text-neutral-600 transition hover:text-black"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="min-w-[20px] text-center text-[11px] font-medium">
+                            {item.quantity}
+                          </span>
+                          <button
+                            onClick={() => updateQuantity(item.variantId, item.size, 1)}
+                            className="px-2.5 py-1 text-neutral-600 transition hover:text-black"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
                         <button
-                          onClick={() => updateQuantity(item.variantId, item.size, -1)}
-                          className="px-2.5 py-1 text-neutral-600 transition hover:text-black"
-                          aria-label="Decrease quantity"
+                          onClick={() => removeItem(item.variantId, item.size)}
+                          className="text-[10px] tracking-[0.14em] text-neutral-400 uppercase underline-offset-4 transition hover:text-black hover:underline"
                         >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="min-w-[20px] text-center text-[11px] font-medium">
-                          {item.quantity}
-                        </span>
-                        <button
-                          onClick={() => updateQuantity(item.variantId, item.size, 1)}
-                          className="px-2.5 py-1 text-neutral-600 transition hover:text-black"
-                          aria-label="Increase quantity"
-                        >
-                          <Plus className="h-3 w-3" />
+                          Remove
                         </button>
                       </div>
-                      <button
-                        onClick={() => removeItem(item.variantId, item.size)}
-                        className="text-[10px] tracking-[0.14em] text-neutral-400 uppercase underline-offset-4 transition hover:text-black hover:underline"
-                      >
-                        Remove
-                      </button>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -249,13 +304,13 @@ export function CartDrawer() {
                   <span className="tracking-[0.14em] text-neutral-500 uppercase">
                     Subtotal
                   </span>
-                  <span className="font-display text-sm font-bold">${subtotal} USD</span>
+                  <span className="font-display text-sm font-bold">${subtotal}USD</span>
                 </div>
                 <button
                   onClick={() => setStep("checkout")}
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-black py-3.5 text-[11px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-neutral-800"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1c1c1c] py-3.5 text-[11px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-black"
                 >
-                  PROCEED TO CHECKOUT
+                  PROCEED TO ACQUIRE
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </>
@@ -272,9 +327,9 @@ export function CartDrawer() {
                   type="submit"
                   form="do-checkout-form"
                   disabled={submitting}
-                  className="flex-1 rounded-full bg-black py-3 text-[11px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-neutral-800 disabled:opacity-50"
+                  className="flex-1 rounded-full bg-[#1c1c1c] py-3 text-[11px] font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-black disabled:opacity-50"
                 >
-                  {submitting ? "RESERVING..." : `COMPLETE ORDER · $${subtotal}`}
+                  {submitting ? "ASSIGNING PIECE..." : `ACQUIRE · $${subtotal}USD`}
                 </button>
               </div>
             )}
