@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Check,
   ExternalLink,
+  FileText,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -38,6 +39,7 @@ import {
 } from "../lib/storeService";
 import { CameraCutoutEditor } from "../components/CameraCutoutEditor";
 import { PageCopyEditor } from "../components/PageCopyEditor";
+import { printWorkOrder } from "../lib/printWorkOrder";
 import {
   DEFAULT_CAMERA_SCREEN_BOX,
   DEFAULT_PRODUCT,
@@ -1308,7 +1310,15 @@ export function AdminDashboard() {
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => printWorkOrder(order, product.name)}
+                            className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] text-black uppercase transition hover:border-black hover:bg-neutral-50"
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            Print Work Order
+                          </button>
                           <span className="font-display text-sm font-bold text-black">
                             ${order.amountTotal ?? order.subtotal}USD
                           </span>
