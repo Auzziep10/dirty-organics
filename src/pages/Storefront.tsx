@@ -425,12 +425,27 @@ export function Storefront() {
                         title="Live drop availability"
                       />
                     )}
-                    <span>{activeVariant.name}</span>
+                    <span>
+                      {activeVariant.name} · SIZE {selectedSize}
+                    </span>
                   </p>
                   <p className="font-display mt-0.5 text-[13.5px] font-medium tracking-tight text-black">
-                    {isSoldOut
+                    {isColorSoldOut
                       ? `SOLD OUT (${activeVariant.totalQuantity} of ${activeVariant.totalQuantity})`
                       : `${nextPieceNumber} of ${activeVariant.totalQuantity}`}
+                  </p>
+                  <p
+                    className={`mt-0.5 text-[8.5px] font-semibold tracking-[0.04em] uppercase ${
+                      isSelectedSizeSoldOut
+                        ? "text-red-600"
+                        : remainingForSelectedSize <= 5
+                        ? "text-amber-700"
+                        : "text-neutral-500"
+                    }`}
+                  >
+                    {isSelectedSizeSoldOut
+                      ? `0 available in Size ${selectedSize}`
+                      : `${remainingForSelectedSize} available in Size ${selectedSize}`}
                   </p>
                 </div>
               </div>
