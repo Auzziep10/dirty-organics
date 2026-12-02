@@ -446,21 +446,34 @@ export function Storefront() {
                + SEAMLESS FULL-WIDTH B&W COTTON FIELD PHOTO
         =================================================================== */}
         <section id="origin" className="w-full bg-black text-white">
-          <div className="mx-auto max-w-xl px-6 py-16 text-center md:py-20">
-            <p className="text-[10px] font-normal tracking-[0.08em] text-neutral-300">
+          <div className="mx-auto max-w-2xl px-6 py-16 text-center md:py-20">
+            <p className="text-[10.5px] font-normal tracking-[0.06em] text-neutral-300">
               DIRTY ORGANICS x SOUTHERN GROWN
             </p>
-            <h2 className="font-display mt-3 text-lg font-bold tracking-[0.1em] text-white uppercase sm:text-xl">
+            <h2 className="font-display mt-3 text-[24px] font-extrabold tracking-[0.02em] text-white uppercase sm:text-[28px]">
               IT ALL BEGINS IN THE DIRT.
             </h2>
-            <p className="mt-4 text-[11.5px] leading-[1.8] text-neutral-400">
-              Every garment starts as long-staple regenerative organic cotton cultivated
-              in living, pesticide-free soil. Harvested cleanly, unbleached at the core,
-              and spun into dense 500 GSM yarn built to outlast trends and seasons.
+            <p className="mt-6 text-[11.5px] leading-[1.65] text-neutral-300">
+              Every garment begins somewhere. Ours begins with American soil and the
+              families who cultivate it.
             </p>
-            <p className="mt-5 text-[9px] font-semibold tracking-[0.24em] text-neutral-300 uppercase">
-              100% ORGANIC COTTON · AMERICAN GROWN
+            <p className="mt-4 text-[11.5px] leading-[1.65] text-neutral-300">
+              Through our partnership with Southern Grown, we source organic cotton from
+              American farms.
+              <br className="hidden sm:inline" /> With every garment sold, we contribute to
+              the foundation&apos;s mission of giving back to American farming families.
             </p>
+            <p className="mt-5 text-[11.5px] font-bold text-white">
+              Rooted in the land. Invested in its people.
+            </p>
+            <a
+              href="https://southerngrown.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-block text-[10px] font-semibold tracking-[0.06em] text-white uppercase underline decoration-white/80 underline-offset-4 transition hover:text-neutral-300"
+            >
+              SOUTHERNGROWN.ORG
+            </a>
           </div>
 
           <div className="w-full overflow-hidden bg-neutral-950">
