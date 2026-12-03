@@ -28,6 +28,88 @@ interface ShippingRate {
   deliveryDays: number | null;
 }
 
+interface TieredRate extends ShippingRate {
+  tierKey: "ground" | "3day" | "2day" | "nextday";
+  tierLabel: string;
+  tierSubtitle: string;
+}
+
+/**
+ * Collapses raw EasyPost carrier/service rates into up to 4 clean customer-facing
+ * speed tiers (cheapest rate per tier), while preserving the exact carrier & service
+ * on the object for the backend team.
+ */
+function buildTieredRates(rawRates: ShippingRate[]): TieredRate[] {
+  const buckets: Partial<Record<TieredRate["tierKey"], TieredRate>> = {};
+
+  const pickCheapest = (
+    key: TieredRate["tierKey"],
+    label: string,
+    subtitle: string,
+    rate: ShippingRate
+  ) => {
+    const existing = buckets[key];
+    if (!existing || rate.rate < existing.rate) {
+      buckets[key] = {
+        ...rate,
+        tierKey: key,
+        tierLabel: label,
+        tierSubtitle: subtitle,
+      };
+    }
+  };
+
+  for (const r of rawRates) {
+    const svc = `${r.carrier} ${r.service}`.toLowerCase();
+    const days = r.deliveryDays;
+
+    if (
+      svc.includes("nextday") ||
+      svc.includes("next_day") ||
+      svc.includes("overnight") ||
+      svc.includes("1day") ||
+      days === 1
+    ) {
+      pickCheapest("nextday", "Next-Day Shipping", "Next business day", r);
+    } else if (
+      svc.includes("2ndday") ||
+      svc.includes("2day") ||
+      svc.includes("2_day") ||
+      svc.includes("secondday") ||
+      (svc.includes("express") && !svc.includes("saver")) ||
+      days === 2
+    ) {
+      pickCheapest("2day", "2-Day Shipping", "2 business days", r);
+    } else if (
+      svc.includes("3day") ||
+      svc.includes("3_day") ||
+      svc.includes("expresssaver") ||
+      svc.includes("priority") ||
+      days === 3
+    ) {
+      pickCheapest("3day", "3-Day Shipping", "Est. 3 business days", r);
+    } else {
+      pickCheapest(
+        "ground",
+        "Ground Shipping",
+        days ? `Est. ${days} business days` : "3–5 business days",
+        r
+      );
+    }
+  }
+
+  // Fallback: if all rates were fast/3-day and no ground bucket got populated, ensure cheapest shows as Ground
+  if (!buckets.ground && rawRates.length > 0) {
+    const cheapest = [...rawRates].sort((a, b) => a.rate - b.rate)[0];
+    pickCheapest("ground", "Ground Shipping", "3–5 business days", cheapest);
+  }
+
+  const orderedKeys: TieredRate["tierKey"][] = ["ground", "3day", "2day", "nextday"];
+  return orderedKeys
+    .map((k) => buckets[k])
+    .filter((item): item is TieredRate => Boolean(item));
+}
+
 export function CartDrawer({ product }: CartDrawerProps) {
   const { user, profile } = useAuth();
   const { items, isOpen, subtotal, closeCart, updateQuantity, removeItem } = useCart();
@@ -40,7 +122,7 @@ export function CartDrawer({ product }: CartDrawerProps) {
   const [country, setCountry] = useState("US");
 
   const [loadingRates, setLoadingRates] = useState(false);
-  const [rates, setRates] = useState<ShippingRate[]>([]);
+  const [rates, setRates] = useState<TieredRate[]>([]);
   const [selectedRateId, setSelectedRateId] = useState<string>("");
 
   const [checkingOut, setCheckingOut] = useState(false);
@@ -105,8 +187,9 @@ export function CartDrawer({ product }: CartDrawerProps) {
       if (fetched.length === 0) {
         throw new Error("No shipping rates returned for this address. Check ZIP/state.");
       }
-      setRates(fetched.slice(0, 5));
-      setSelectedRateId(fetched[0].id);
+      const tiered = buildTieredRates(fetched);
+      setRates(tiered);
+      setSelectedRateId(tiered[0].id);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not calculate live shipping rates."
@@ -165,6 +248,7 @@ export function CartDrawer({ product }: CartDrawerProps) {
           customerName: profile?.name || user?.displayName || undefined,
           shipping: structuredShipping,
           shippingAddress: formattedAddr,
+          shippingTier: selectedRate.tierLabel,
           carrier: selectedRate.carrier,
           service: selectedRate.service,
           rateCost: selectedRate.rate,
@@ -210,7 +294,7 @@ export function CartDrawer({ product }: CartDrawerProps) {
           email: user?.email || undefined,
           lineItems,
           shippingCents: Math.round(selectedRate.rate * 100),
-          shippingLabel: `${selectedRate.carrier} ${selectedRate.service}`,
+          shippingLabel: selectedRate.tierLabel,
           deliveryDays: selectedRate.deliveryDays,
           collectTax: true,
           successUrl: `${origin}/checkout/success?order=${encodeURIComponent(
@@ -476,12 +560,10 @@ export function CartDrawer({ product }: CartDrawerProps) {
                       >
                         <div>
                           <p className="text-xs font-bold text-black">
-                            {rate.carrier} · {rate.service}
+                            {rate.tierLabel}
                           </p>
                           <p className="text-[10px] text-neutral-500">
-                            {rate.deliveryDays
-                              ? `Est. ${rate.deliveryDays} business day(s)`
-                              : "Standard tracked delivery"}
+                            {rate.tierSubtitle}
                           </p>
                         </div>
                         <span className="font-display text-xs font-bold text-black">
@@ -537,8 +619,7 @@ export function CartDrawer({ product }: CartDrawerProps) {
                   </div>
                   <div className="flex justify-between text-neutral-500">
                     <span>
-                      Shipping
-                      {selectedRate ? ` (${selectedRate.carrier})` : ""}
+                      {selectedRate ? selectedRate.tierLabel : "Shipping"}
                     </span>
                     <span>
                       {selectedRate ? `$${selectedRate.rate.toFixed(2)}` : "Enter address"}

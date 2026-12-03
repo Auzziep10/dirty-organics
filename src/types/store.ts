@@ -198,6 +198,7 @@ export interface OrderRecord {
   stripePaymentIntent?: string;
   paidAt?: string;
   trackingNumber?: string;
+  shippingTier?: string;
   carrier?: string;
   service?: string;
   rateCost?: number;

@@ -1491,9 +1491,26 @@ export function AdminDashboard() {
                         ) : (
                           <div>
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[10px] font-medium tracking-[0.14em] text-neutral-500 uppercase">
-                                EASYPOST SHIPPING
-                              </span>
+                              <div className="text-[10px] text-neutral-600">
+                                <span className="font-semibold tracking-[0.14em] text-neutral-500 uppercase">
+                                  EASYPOST SHIPPING
+                                </span>
+                                {order.shippingTier && (
+                                  <span className="ml-2 font-medium text-black">
+                                    · Customer chose <strong>{order.shippingTier}</strong>
+                                    {order.carrier && (
+                                      <span className="text-neutral-500">
+                                        {" "}
+                                        (Cheapest quoted: {order.carrier} {order.service}
+                                        {order.rateCost
+                                          ? ` · $${order.rateCost.toFixed(2)}`
+                                          : ""}
+                                        )
+                                      </span>
+                                    )}
+                                  </span>
+                                )}
+                              </div>
                               <button
                                 type="button"
                                 disabled={isBusy}

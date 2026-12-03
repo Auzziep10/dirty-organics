@@ -264,7 +264,10 @@ export function printWorkOrder(order: OrderRecord, productName = "THE INVERSE CR
         <div class="box-label">Fulfillment &amp; Shipping</div>
         <div class="box-content">
           <div>Total Garments to Label: <strong>${pieces.length}</strong></div>
-          <div>Carrier: <strong>${esc(
+          <div>Shipping Tier: <strong>${esc(
+            order.shippingTier || "Standard"
+          )}</strong></div>
+          <div>Carrier / Service: <strong>${esc(
             order.carrier ? `${order.carrier} ${order.service || ""}` : "Not Purchased Yet"
           )}</strong></div>
           <div>Tracking: <span style="font-family:monospace;">${esc(

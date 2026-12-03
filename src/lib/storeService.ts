@@ -245,6 +245,7 @@ export async function createPendingOrder(input: {
   customerName?: string;
   shipping?: StructuredAddress | null;
   shippingAddress?: string;
+  shippingTier?: string;
   carrier?: string;
   service?: string;
   rateCost?: number;
@@ -258,6 +259,7 @@ export async function createPendingOrder(input: {
     customerName: input.customerName || "",
     shippingAddress: input.shippingAddress || "",
     shipping: input.shipping ?? null,
+    shippingTier: input.shippingTier || undefined,
     carrier: input.carrier || undefined,
     service: input.service || undefined,
     rateCost: input.rateCost ?? undefined,
