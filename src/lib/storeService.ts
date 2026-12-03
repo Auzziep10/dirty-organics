@@ -243,6 +243,12 @@ export async function createPendingOrder(input: {
   userId?: string;
   customerEmail?: string;
   customerName?: string;
+  shipping?: StructuredAddress | null;
+  shippingAddress?: string;
+  carrier?: string;
+  service?: string;
+  rateCost?: number;
+  easyPostShipmentId?: string;
 }): Promise<{ orderId: string; orderNumber: string }> {
   const orderNumber = `DO-${Date.now().toString(36).toUpperCase()}`;
   const docRef = await addDoc(collection(db, COLLECTIONS.orders), {
@@ -250,8 +256,12 @@ export async function createPendingOrder(input: {
     userId: input.userId || undefined,
     customerEmail: input.customerEmail || "",
     customerName: input.customerName || "",
-    shippingAddress: "",
-    shipping: null,
+    shippingAddress: input.shippingAddress || "",
+    shipping: input.shipping ?? null,
+    carrier: input.carrier || undefined,
+    service: input.service || undefined,
+    rateCost: input.rateCost ?? undefined,
+    easyPostShipmentId: input.easyPostShipmentId || undefined,
     items: input.items,
     assignedPieces: [],
     subtotal: input.subtotal,

@@ -73,6 +73,8 @@ export default async function handler(req: Request) {
       successUrl,
       cancelUrl,
       shippingCents = 0,
+      shippingLabel,
+      deliveryDays,
       collectTax = true,
     } = body;
 
@@ -84,6 +86,15 @@ export default async function handler(req: Request) {
     }
 
     const shipAmount = Math.max(0, Math.round(shippingCents));
+    const minDays =
+      typeof deliveryDays === 'number' && deliveryDays > 0
+        ? Math.max(1, deliveryDays - 1)
+        : 3;
+    const maxDays =
+      typeof deliveryDays === 'number' && deliveryDays > 0
+        ? Math.max(minDays, deliveryDays + 1)
+        : 7;
+
     const sessionParams: any = {
       mode: 'payment',
       customer_email: email || undefined,
@@ -96,10 +107,12 @@ export default async function handler(req: Request) {
           shipping_rate_data: {
             type: 'fixed_amount',
             fixed_amount: { amount: shipAmount, currency: 'usd' },
-            display_name: shipAmount > 0 ? 'Standard Shipping' : 'Complimentary Shipping',
+            display_name:
+              shippingLabel ||
+              (shipAmount > 0 ? 'Standard Shipping' : 'Complimentary Shipping'),
             delivery_estimate: {
-              minimum: { unit: 'business_day', value: 3 },
-              maximum: { unit: 'business_day', value: 7 },
+              minimum: { unit: 'business_day', value: minDays },
+              maximum: { unit: 'business_day', value: maxDays },
             },
             tax_behavior: 'exclusive',
             tax_code: 'txcd_92010001',

@@ -1,5 +1,14 @@
-import { useState } from "react";
-import { X, Minus, Plus, ArrowRight, Loader2, Lock } from "lucide-react";
+import React, { useState } from "react";
+import {
+  X,
+  Minus,
+  Plus,
+  ArrowRight,
+  ArrowLeft,
+  Loader2,
+  Lock,
+  Truck,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { createPendingOrder } from "../lib/storeService";
@@ -9,13 +18,37 @@ interface CartDrawerProps {
   product: Product;
 }
 
+interface ShippingRate {
+  id: string;
+  shipmentId: string;
+  carrier: string;
+  service: string;
+  rate: number;
+  currency: string;
+  deliveryDays: number | null;
+}
+
 export function CartDrawer({ product }: CartDrawerProps) {
   const { user, profile } = useAuth();
   const { items, isOpen, subtotal, closeCart, updateQuantity, removeItem } = useCart();
+
+  const [step, setStep] = useState<"bag" | "shipping">("bag");
+  const [street1, setStreet1] = useState("");
+  const [city, setCity] = useState(profile?.city || "");
+  const [stateCode, setStateCode] = useState("");
+  const [zip, setZip] = useState("");
+  const [country, setCountry] = useState("US");
+
+  const [loadingRates, setLoadingRates] = useState(false);
+  const [rates, setRates] = useState<ShippingRate[]>([]);
+  const [selectedRateId, setSelectedRateId] = useState<string>("");
+
   const [checkingOut, setCheckingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const selectedRate = rates.find((r) => r.id === selectedRateId) ?? null;
 
   const getNextPieceForVariant = (variantId: string, size?: string) => {
     const v = product.variants.find((item) => item.id === variantId);
@@ -33,8 +66,62 @@ export function CartDrawer({ product }: CartDrawerProps) {
     };
   };
 
+  const handleCalculateShipping = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!street1.trim() || !city.trim() || !zip.trim()) {
+      setError("Please enter your street address, city, and ZIP code.");
+      return;
+    }
+    setLoadingRates(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/easypost/rates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to_address: {
+            name: profile?.name || user?.displayName || "Dirty Organics Customer",
+            street1: street1.trim(),
+            city: city.trim(),
+            state: stateCode.trim().toUpperCase(),
+            zip: zip.trim(),
+            country,
+          },
+          items,
+          isTest: false,
+        }),
+      });
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          "EasyPost rates API (/api/easypost/rates) requires Vercel deployment or `vercel dev`."
+        );
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not calculate shipping rates.");
+      }
+      const fetched: ShippingRate[] = Array.isArray(data.rates) ? data.rates : [];
+      if (fetched.length === 0) {
+        throw new Error("No shipping rates returned for this address. Check ZIP/state.");
+      }
+      setRates(fetched.slice(0, 5));
+      setSelectedRateId(fetched[0].id);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not calculate live shipping rates."
+      );
+    } finally {
+      setLoadingRates(false);
+    }
+  };
+
   const handleStripeCheckout = async () => {
     if (items.length === 0 || checkingOut) return;
+    if (!selectedRate) {
+      setError("Please calculate and select a shipping rate before checkout.");
+      return;
+    }
     setCheckingOut(true);
     setError(null);
 
@@ -51,9 +138,24 @@ export function CartDrawer({ product }: CartDrawerProps) {
         }
       }
 
-      // 2. Create pending order in Firestore (dirty_organics_orders)
+      // 2. Create pending order in Firestore with selected EasyPost rate & address
       let orderId = `local_${Date.now()}`;
       let orderNumber = `DO-${Date.now().toString(36).toUpperCase()}`;
+      const structuredShipping = {
+        name: profile?.name || user?.displayName || "",
+        line1: street1.trim(),
+        city: city.trim(),
+        state: stateCode.trim().toUpperCase(),
+        postal_code: zip.trim(),
+        country,
+      };
+      const formattedAddr = [
+        structuredShipping.line1,
+        `${structuredShipping.city}, ${structuredShipping.state} ${structuredShipping.postal_code}`,
+      ]
+        .filter(Boolean)
+        .join(", ");
+
       try {
         const pending = await createPendingOrder({
           items,
@@ -61,6 +163,12 @@ export function CartDrawer({ product }: CartDrawerProps) {
           userId: user?.uid,
           customerEmail: user?.email || undefined,
           customerName: profile?.name || user?.displayName || undefined,
+          shipping: structuredShipping,
+          shippingAddress: formattedAddr,
+          carrier: selectedRate.carrier,
+          service: selectedRate.service,
+          rateCost: selectedRate.rate,
+          easyPostShipmentId: selectedRate.shipmentId,
         });
         orderId = pending.orderId;
         orderNumber = pending.orderNumber;
@@ -71,7 +179,7 @@ export function CartDrawer({ product }: CartDrawerProps) {
       // 3. Build Stripe line items
       const origin = window.location.origin;
       const lineItems = items.map((item) => {
-        const live = getNextPieceForVariant(item.variantId);
+        const live = getNextPieceForVariant(item.variantId, item.size);
         const absImg = item.image.startsWith("http")
           ? item.image
           : `${origin}${item.image}`;
@@ -91,7 +199,7 @@ export function CartDrawer({ product }: CartDrawerProps) {
         };
       });
 
-      // 4. Create Stripe Checkout Session via Vercel Edge API
+      // 4. Create Stripe Checkout Session with the selected EasyPost rate
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -101,7 +209,9 @@ export function CartDrawer({ product }: CartDrawerProps) {
           orderNumber,
           email: user?.email || undefined,
           lineItems,
-          shippingCents: 0,
+          shippingCents: Math.round(selectedRate.rate * 100),
+          shippingLabel: `${selectedRate.carrier} ${selectedRate.service}`,
+          deliveryDays: selectedRate.deliveryDays,
           collectTax: true,
           successUrl: `${origin}/checkout/success?order=${encodeURIComponent(
             orderId
@@ -113,7 +223,7 @@ export function CartDrawer({ product }: CartDrawerProps) {
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
         throw new Error(
-          "Stripe Checkout API (/api/stripe/checkout) requires Vercel deployment or `vercel dev` with STRIPE_SECRET_KEY configured."
+          "Stripe Checkout API (/api/stripe/checkout) requires Vercel deployment or `vercel dev`."
         );
       }
 
@@ -131,6 +241,8 @@ export function CartDrawer({ product }: CartDrawerProps) {
     }
   };
 
+  const grandTotal = subtotal + (selectedRate ? selectedRate.rate : 0);
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
@@ -147,7 +259,9 @@ export function CartDrawer({ product }: CartDrawerProps) {
               DIRTY ORGANICS · BATCH NO.001
             </p>
             <h2 className="font-display text-sm font-bold tracking-[0.12em] uppercase">
-              YOUR BAG ({items.reduce((a, b) => a + b.quantity, 0)})
+              {step === "bag"
+                ? `YOUR BAG (${items.reduce((a, b) => a + b.quantity, 0)})`
+                : "SHIPPING RATES (EASYPOST)"}
             </h2>
           </div>
           <button
@@ -171,10 +285,10 @@ export function CartDrawer({ product }: CartDrawerProps) {
                 numbered piece.
               </p>
             </div>
-          ) : (
+          ) : step === "bag" ? (
             <ul className="divide-y divide-neutral-200">
               {items.map((item) => {
-                const live = getNextPieceForVariant(item.variantId);
+                const live = getNextPieceForVariant(item.variantId, item.size);
                 return (
                   <li
                     key={`${item.variantId}-${item.size}`}
@@ -244,6 +358,141 @@ export function CartDrawer({ product }: CartDrawerProps) {
                 );
               })}
             </ul>
+          ) : (
+            <div className="space-y-5">
+              <form onSubmit={handleCalculateShipping} className="space-y-3.5">
+                <p className="text-xs text-neutral-600">
+                  Enter your destination to fetch live carrier shipping rates before
+                  completing payment on Stripe.
+                </p>
+
+                <div>
+                  <label className="block text-[9.5px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                    Street Address
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={street1}
+                    onChange={(e) => setStreet1(e.target.value)}
+                    placeholder="2817 West End Avenue"
+                    className="mt-1 w-full border border-neutral-300 bg-white px-3 py-2 text-xs text-black outline-none focus:border-black"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[9.5px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                      City
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="Nashville"
+                      className="mt-1 w-full border border-neutral-300 bg-white px-3 py-2 text-xs text-black outline-none focus:border-black"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[9.5px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                        State
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={2}
+                        value={stateCode}
+                        onChange={(e) => setStateCode(e.target.value.toUpperCase())}
+                        placeholder="TN"
+                        className="mt-1 w-full border border-neutral-300 bg-white px-2.5 py-2 text-xs text-black uppercase outline-none focus:border-black"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9.5px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+                        ZIP
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={zip}
+                        onChange={(e) => setZip(e.target.value)}
+                        placeholder="37203"
+                        className="mt-1 w-full border border-neutral-300 bg-white px-2.5 py-2 text-xs text-black outline-none focus:border-black"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="border border-neutral-300 bg-white px-3 py-2 text-xs text-black outline-none focus:border-black"
+                  >
+                    <option value="US">United States</option>
+                    <option value="CA">Canada</option>
+                  </select>
+
+                  <button
+                    type="submit"
+                    disabled={loadingRates}
+                    className="flex flex-1 items-center justify-center gap-2 border border-black bg-white py-2 text-[10px] font-bold tracking-[0.14em] text-black uppercase transition hover:bg-black hover:text-white disabled:opacity-50"
+                  >
+                    {loadingRates ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Fetching Rates...
+                      </>
+                    ) : (
+                      <>
+                        <Truck className="h-3.5 w-3.5" />
+                        {rates.length > 0 ? "Recalculate Rates" : "Calculate Shipping"}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+
+              {/* Live EasyPost Rate Options */}
+              {rates.length > 0 && (
+                <div className="space-y-2 border-t border-neutral-200 pt-4">
+                  <p className="text-[9.5px] font-bold tracking-[0.16em] text-neutral-500 uppercase">
+                    SELECT SHIPPING METHOD
+                  </p>
+                  {rates.map((rate) => {
+                    const isSelected = rate.id === selectedRateId;
+                    return (
+                      <button
+                        key={rate.id}
+                        type="button"
+                        onClick={() => setSelectedRateId(rate.id)}
+                        className={`flex w-full items-center justify-between border px-3.5 py-2.5 text-left transition ${
+                          isSelected
+                            ? "border-black bg-neutral-50"
+                            : "border-neutral-200 bg-white hover:border-neutral-400"
+                        }`}
+                      >
+                        <div>
+                          <p className="text-xs font-bold text-black">
+                            {rate.carrier} · {rate.service}
+                          </p>
+                          <p className="text-[10px] text-neutral-500">
+                            {rate.deliveryDays
+                              ? `Est. ${rate.deliveryDays} business day(s)`
+                              : "Standard tracked delivery"}
+                          </p>
+                        </div>
+                        <span className="font-display text-xs font-bold text-black">
+                          ${rate.rate.toFixed(2)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
 
           {error && (
@@ -256,34 +505,84 @@ export function CartDrawer({ product }: CartDrawerProps) {
         {/* Footer */}
         {items.length > 0 && (
           <div className="border-t border-neutral-200 px-6 py-5">
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="tracking-[0.14em] text-neutral-500 uppercase">
-                Subtotal
-              </span>
-              <span className="font-display text-sm font-bold">${subtotal}USD</span>
-            </div>
-            <p className="mb-4 text-[10px] text-neutral-400">
-              Complimentary shipping · Exact garment number locked upon Stripe payment.
-            </p>
-            <button
-              type="button"
-              disabled={checkingOut}
-              onClick={handleStripeCheckout}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1c1c1c] py-3.5 text-[10.5px] font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-black disabled:opacity-50"
-            >
-              {checkingOut ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  CONNECTING TO STRIPE...
-                </>
-              ) : (
-                <>
-                  <Lock className="h-3 w-3" />
-                  CHECKOUT WITH STRIPE
+            {step === "bag" ? (
+              <>
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <span className="tracking-[0.14em] text-neutral-500 uppercase">
+                    Subtotal
+                  </span>
+                  <span className="font-display text-sm font-bold">${subtotal}USD</span>
+                </div>
+                <p className="mb-4 text-[10px] text-neutral-400">
+                  Live EasyPost shipping calculated in the next step.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setStep("shipping");
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1c1c1c] py-3.5 text-[10.5px] font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-black"
+                >
+                  CONTINUE TO SHIPPING
                   <ArrowRight className="h-3.5 w-3.5" />
-                </>
-              )}
-            </button>
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="mb-3 space-y-1 text-xs">
+                  <div className="flex justify-between text-neutral-500">
+                    <span>Subtotal</span>
+                    <span>${subtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-neutral-500">
+                    <span>
+                      Shipping
+                      {selectedRate ? ` (${selectedRate.carrier})` : ""}
+                    </span>
+                    <span>
+                      {selectedRate ? `$${selectedRate.rate.toFixed(2)}` : "Enter address"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-neutral-200 pt-2 font-bold text-black">
+                    <span>Est. Total (before tax)</span>
+                    <span>${grandTotal.toFixed(2)}USD</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setStep("bag");
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-neutral-300 px-4 py-3 text-[10px] font-semibold tracking-[0.14em] text-neutral-700 uppercase hover:border-black hover:text-black"
+                  >
+                    <ArrowLeft className="h-3 w-3" />
+                    Bag
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!selectedRate || checkingOut}
+                    onClick={handleStripeCheckout}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1c1c1c] py-3 text-[10.5px] font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-black disabled:opacity-45"
+                  >
+                    {checkingOut ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        CONNECTING...
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-3 w-3" />
+                        CHECKOUT WITH STRIPE
+                      </>
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </aside>
