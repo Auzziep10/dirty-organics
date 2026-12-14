@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowUpRight,
   Check,
@@ -22,6 +22,7 @@ import {
   Type,
   Upload,
   Camera,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { firebaseConfig } from "../lib/firebase";
@@ -39,6 +40,8 @@ import {
 } from "../lib/storeService";
 import { CameraCutoutEditor } from "../components/CameraCutoutEditor";
 import { PageCopyEditor } from "../components/PageCopyEditor";
+import { CastingAdminPanel } from "../components/CastingAdminPanel";
+import { subscribeToCastingApplicants } from "../lib/castingService";
 import { printWorkOrder } from "../lib/printWorkOrder";
 import {
   DEFAULT_CAMERA_SCREEN_BOX,
@@ -47,12 +50,13 @@ import {
 } from "../data/defaultStore";
 import {
   ArchiveEntry,
+  CastingApplicant,
   OrderRecord,
   Product,
   SiteImages,
 } from "../types/store";
 
-type AdminTab = "inventory" | "copy" | "images" | "orders" | "archive";
+type AdminTab = "inventory" | "copy" | "images" | "orders" | "archive" | "casting";
 
 const SITE_IMAGE_SLOTS: Array<{
   key: keyof SiteImages;
@@ -77,7 +81,22 @@ export function AdminDashboard() {
     signInWithEmail,
     signOut,
   } = useAuth();
-  const [activeTab, setActiveTab] = useState<AdminTab>("inventory");
+  const [searchParams] = useSearchParams();
+  const initialTab = (() => {
+    const t = searchParams.get("tab");
+    if (
+      t === "inventory" ||
+      t === "copy" ||
+      t === "images" ||
+      t === "orders" ||
+      t === "archive" ||
+      t === "casting"
+    ) {
+      return t;
+    }
+    return "inventory";
+  })();
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -85,6 +104,7 @@ export function AdminDashboard() {
   const [product, setProduct] = useState<Product>(DEFAULT_PRODUCT);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [archive, setArchive] = useState<ArchiveEntry[]>([]);
+  const [castingApplicants, setCastingApplicants] = useState<CastingApplicant[]>([]);
   const [hasUnsaved, setHasUnsaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
@@ -112,10 +132,12 @@ export function AdminDashboard() {
     });
     const unsubOrders = subscribeToOrders(setOrders);
     const unsubArchive = subscribeToAllArchive(setArchive);
+    const unsubCasting = subscribeToCastingApplicants(setCastingApplicants);
     return () => {
       unsubProduct();
       unsubOrders();
       unsubArchive();
+      unsubCasting();
     };
   }, [hasUnsaved, isAdmin]);
 
@@ -633,6 +655,11 @@ export function AdminDashboard() {
                 id: "archive",
                 label: `Film Archive (${archive.length})`,
                 icon: Camera,
+              },
+              {
+                id: "casting",
+                label: `Casting Lottery (${castingApplicants.length})`,
+                icon: Sparkles,
               },
             ] as const
           ).map((tab) => {
@@ -1641,6 +1668,16 @@ export function AdminDashboard() {
               </div>
             )}
           </div>
+        )}
+
+        {/* ===================================================================
+            TAB 5: CASTING CALL LOTTERY SELECTION
+        =================================================================== */}
+        {activeTab === "casting" && (
+          <CastingAdminPanel
+            applicants={castingApplicants}
+            onToast={showToast}
+          />
         )}
       </main>
     </div>

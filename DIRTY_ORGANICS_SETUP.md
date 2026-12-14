@@ -40,6 +40,11 @@ In **Firebase Console → `print-shop-os-f8092` → Firestore Database → Rules
       allow create: if request.auth != null;
       allow update, delete: if isInkTheoryAdmin();
     }
+
+    match /dirty_organics_casting/{entryId} {
+      allow create: if true;
+      allow read, update, delete: if isInkTheoryAdmin();
+    }
 ```
 
 ## 2. Firebase Storage Rules (`print-shop-os-f8092`)
@@ -57,6 +62,12 @@ Admin images are stored in `dirty-organics/images/**` and customer Dirty Archive
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
+
+    match /dirty-organics/casting/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
 ```
 
 ## 3. Vercel Environment Variables (Stripe & EasyPost)
@@ -66,3 +77,10 @@ In your Vercel project's **Settings → Environment Variables** (or local `.env.
 - `STRIPE_SECRET_KEY` — Stripe secret key (`sk_live_...` or `sk_test_...`)
 - `EASYPOST_PROD_KEY` — EasyPost production API key (`EZAK...`)
 - `EASYPOST_TEST_KEY` — EasyPost test API key (`EZTK...`)
+
+## 4. Separate Domain / URL for the Standalone Casting Call
+
+To keep talent completely unaware of Dirty Organics before the shoot:
+
+- **Option A (Recommended — Separate Vercel Project):** Create a second Vercel project pointing to this same GitHub repo (`Auzziep10/dirty-organics`), add the environment variable `VITE_CASTING_ONLY=true`, and give it its own separate `.vercel.app` name or custom domain. Every route (including `/`) will render **only** the Casting Call page, and even the HTML `<title>` for link previews will read `LUXURY BRAND CASTING CALL`.
+- **Option B (Custom Domain on Existing Project):** Attach any non-Dirty-Organics custom domain to the existing Vercel project. Any hostname that doesn't contain `dirtyorganics` / `dirty-organics` automatically locks all routes to the Casting Call page, while submissions still stream directly into your Dirty Organics Admin (`/admin?tab=casting`).

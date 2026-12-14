@@ -29,4 +29,5 @@ export const COLLECTIONS = {
   archive: "dirty_organics_archive",
   users: "dirty_organics_users",
   settings: "dirty_organics_settings",
+  casting: "dirty_organics_casting",
 } as const;

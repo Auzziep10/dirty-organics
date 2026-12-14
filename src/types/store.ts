@@ -211,3 +211,19 @@ export interface OrderRecord {
   status: "pending" | "paid" | "fulfilled";
   createdAt: string;
 }
+
+export type CastingStatus = "new" | "shortlisted" | "selected" | "passed";
+
+export interface CastingApplicant {
+  id: string;
+  consented: boolean;
+  age: number;
+  lovesLuxuryFashion: boolean;
+  photoUrl: string;
+  instagram: string;
+  contact?: string;
+  status: CastingStatus;
+  notes?: string;
+  createdAt: string;
+  source?: "firebase" | "local";
+}
