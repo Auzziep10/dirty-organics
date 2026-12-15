@@ -90,11 +90,13 @@ async function searchWithRapidApi(
   const encoded = encodeURIComponent(query);
   const paths = pathTemplate
     ? [pathTemplate.replace(/\{q\}/gi, encoded)]
-    : [
-        `/v1/search_users?search_query=${encoded}`,
-        `/instagram/search/users?query=${encoded}`,
-        `/search?query=${encoded}`,
-      ];
+    : host.includes('instagram-looter')
+      ? [`/search?query=${encoded}&select=users`, `/search?query=${encoded}`]
+      : [
+          `/v1/search_users?search_query=${encoded}`,
+          `/instagram/search/users?query=${encoded}`,
+          `/search?query=${encoded}&select=users`,
+        ];
 
   let lastStatus = 200;
   for (const rawPath of paths) {
@@ -195,7 +197,7 @@ export default async function handler(req: Request) {
 
   const rapidApiKey = process.env.RAPIDAPI_KEY?.trim();
   const rapidApiHost =
-    process.env.RAPIDAPI_HOST?.trim() || 'instagram-social-api.p.rapidapi.com';
+    process.env.RAPIDAPI_HOST?.trim() || 'instagram-looter2.p.rapidapi.com';
   const rapidApiPath = process.env.RAPIDAPI_SEARCH_PATH?.trim();
   const hikerKey = process.env.HIKERAPI_KEY?.trim();
   const ensembleToken = process.env.ENSEMBLEDATA_TOKEN?.trim();
