@@ -617,15 +617,18 @@ export function CastingCallPage() {
                   <Upload className="h-4 w-4" strokeWidth={1.6} />
                 </button>
               ) : (
-                <div className="mt-4 flex flex-col items-center sm:mt-6">
-                  <div className="h-36 w-36 overflow-hidden bg-white p-1 shadow-sm sm:h-44 sm:w-44">
+                <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#E2E2E2] px-6">
+                  <p className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
+                    UPLOAD A PHOTO
+                  </p>
+                  <div className="mt-6 h-64 w-64 overflow-hidden bg-white p-1 shadow-sm sm:h-72 sm:w-72">
                     <img
                       src={photoPreview}
                       alt="Your uploaded casting photo preview"
                       className="h-full w-full object-cover"
                     />
                   </div>
-                  <div className="mt-4 flex items-center gap-4">
+                  <div className="mt-6 flex items-center gap-6">
                     <button
                       type="button"
                       onClick={() => uploadInputRef.current?.click()}
@@ -726,15 +729,18 @@ export function CastingCallPage() {
                   )}
                 </button>
               ) : (
-                <div className="mt-4 flex flex-col items-center sm:mt-6">
-                  <div className="h-36 w-36 overflow-hidden bg-white p-1 shadow-sm sm:h-44 sm:w-44">
+                <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#E2E2E2] px-6">
+                  <p className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
+                    SNAP ME
+                  </p>
+                  <div className="mt-6 h-64 w-64 overflow-hidden bg-white p-1 shadow-sm sm:h-72 sm:w-72">
                     <img
                       src={selfiePreview}
                       alt="Your live selfie preview"
                       className="h-full w-full object-cover"
                     />
                   </div>
-                  <div className="mt-4 flex items-center gap-4">
+                  <div className="mt-6 flex items-center gap-6">
                     <button
                       type="button"
                       onClick={handleOpenCamera}
