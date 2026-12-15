@@ -71,6 +71,7 @@ function extractRawUserList(data: any): unknown[] {
     data.response?.list,
     data.response?.users,
     data.response?.items,
+    data.data?.items,
     data.data?.users,
     data.data?.list,
   ];
@@ -78,6 +79,49 @@ function extractRawUserList(data: any): unknown[] {
     if (Array.isArray(c) && c.length > 0) return c;
   }
   return [];
+}
+
+async function searchWithRapidApi(
+  query: string,
+  apiKey: string,
+  host: string,
+  pathTemplate?: string
+): Promise<{ users: NormalizedUser[]; upstreamStatus?: number }> {
+  const encoded = encodeURIComponent(query);
+  const paths = pathTemplate
+    ? [pathTemplate.replace(/\{q\}/gi, encoded)]
+    : [
+        `/v1/search_users?search_query=${encoded}`,
+        `/instagram/search/users?query=${encoded}`,
+        `/search?query=${encoded}`,
+      ];
+
+  let lastStatus = 200;
+  for (const rawPath of paths) {
+    const url = rawPath.startsWith('http')
+      ? rawPath
+      : `https://${host}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`;
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'x-rapidapi-key': apiKey,
+          'x-rapidapi-host': host,
+          accept: 'application/json',
+        },
+      });
+      lastStatus = res.status;
+      if (!res.ok) continue;
+      const data: any = await res.json();
+      const users = normalizeUsers(extractRawUserList(data));
+      if (users.length > 0) {
+        return { users, upstreamStatus: res.status };
+      }
+    } catch {
+      // Try next path
+    }
+  }
+
+  return { users: [], upstreamStatus: lastStatus };
 }
 
 async function searchWithHikerApi(
@@ -149,17 +193,23 @@ export default async function handler(req: Request) {
     return json({ configured: true, users: [] }, 200);
   }
 
+  const rapidApiKey = process.env.RAPIDAPI_KEY?.trim();
+  const rapidApiHost =
+    process.env.RAPIDAPI_HOST?.trim() || 'instagram-social-api.p.rapidapi.com';
+  const rapidApiPath = process.env.RAPIDAPI_SEARCH_PATH?.trim();
   const hikerKey = process.env.HIKERAPI_KEY?.trim();
   const ensembleToken = process.env.ENSEMBLEDATA_TOKEN?.trim();
 
-  if (!hikerKey && !ensembleToken) {
+  if (!rapidApiKey && !hikerKey && !ensembleToken) {
     return json({ configured: false, users: [] }, 200);
   }
 
   try {
-    const result = hikerKey
-      ? await searchWithHikerApi(rawQuery, hikerKey)
-      : await searchWithEnsembleData(rawQuery, ensembleToken!);
+    const result = rapidApiKey
+      ? await searchWithRapidApi(rawQuery, rapidApiKey, rapidApiHost, rapidApiPath)
+      : hikerKey
+        ? await searchWithHikerApi(rawQuery, hikerKey)
+        : await searchWithEnsembleData(rawQuery, ensembleToken!);
 
     return json(
       {
