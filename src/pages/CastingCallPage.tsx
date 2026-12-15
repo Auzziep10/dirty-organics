@@ -198,7 +198,7 @@ export function CastingCallPage() {
   useEffect(() => {
     if (step !== "insta") return;
     const q = extractInstagramUsername(instagram);
-    if (q.length < 2 || (instaPickedHandle && q.toLowerCase() === instaPickedHandle.toLowerCase())) {
+    if (q.length < 3 || (instaPickedHandle && q.toLowerCase() === instaPickedHandle.toLowerCase())) {
       setInstaSuggestions([]);
       setInstaDropdownOpen(false);
       setInstaSearching(false);
@@ -233,7 +233,7 @@ export function CastingCallPage() {
           setInstaSearching(false);
         }
       }
-    }, 320);
+    }, 450);
 
     return () => {
       window.clearTimeout(timer);

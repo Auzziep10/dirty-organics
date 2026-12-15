@@ -86,12 +86,12 @@ async function searchWithRapidApi(
   apiKey: string,
   host: string,
   pathTemplate?: string
-): Promise<{ users: NormalizedUser[]; upstreamStatus?: number }> {
+): Promise<{ users: NormalizedUser[]; upstreamStatus?: number; upstreamMessage?: string }> {
   const encoded = encodeURIComponent(query);
   const paths = pathTemplate
     ? [pathTemplate.replace(/\{q\}/gi, encoded)]
     : host.includes('instagram-looter')
-      ? [`/search?query=${encoded}&select=users`, `/search?query=${encoded}`]
+      ? [`/search?query=${encoded}&select=users`]
       : [
           `/v1/search_users?search_query=${encoded}`,
           `/instagram/search/users?query=${encoded}`,
@@ -99,6 +99,7 @@ async function searchWithRapidApi(
         ];
 
   let lastStatus = 200;
+  let lastMessage: string | undefined;
   for (const rawPath of paths) {
     const url = rawPath.startsWith('http')
       ? rawPath
@@ -112,18 +113,28 @@ async function searchWithRapidApi(
         },
       });
       lastStatus = res.status;
-      if (!res.ok) continue;
-      const data: any = await res.json();
+      const data: any = await res.json().catch(() => null);
+      if (data && typeof data === 'object') {
+        const msg = data.message || data.error || data.detail;
+        if (typeof msg === 'string' && msg) lastMessage = msg;
+      }
+      if (!res.ok) {
+        // Don't retry other paths on auth/quota/rate-limit errors
+        if (res.status === 401 || res.status === 402 || res.status === 403 || res.status === 429) {
+          break;
+        }
+        continue;
+      }
       const users = normalizeUsers(extractRawUserList(data));
       if (users.length > 0) {
         return { users, upstreamStatus: res.status };
       }
-    } catch {
-      // Try next path
+    } catch (err: any) {
+      lastMessage = err?.message || 'Fetch failed';
     }
   }
 
-  return { users: [], upstreamStatus: lastStatus };
+  return { users: [], upstreamStatus: lastStatus, upstreamMessage: lastMessage };
 }
 
 async function searchWithHikerApi(
@@ -219,6 +230,9 @@ export default async function handler(req: Request) {
         users: result.users,
         ...(result.users.length === 0 && result.upstreamStatus && result.upstreamStatus !== 200
           ? { upstreamStatus: result.upstreamStatus }
+          : {}),
+        ...(result.users.length === 0 && 'upstreamMessage' in result && result.upstreamMessage
+          ? { upstreamMessage: result.upstreamMessage }
           : {}),
       },
       200,
