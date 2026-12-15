@@ -31,21 +31,21 @@ function isValidContact(raw: string): boolean {
 function DebossedEmblem() {
   return (
     <div
-      className="flex flex-col items-center gap-[9px] select-none"
+      className="flex flex-col items-center gap-[3.5px] select-none"
       aria-hidden="true"
     >
-      {/* Top half-capsule (flat top, semicircular bottom) */}
+      {/* Top half-capsule matching brand logo proportions (190x195) */}
       <div
-        className="h-[48px] w-[42px] rounded-b-full"
+        className="h-[43.5px] w-[42.5px] rounded-b-full"
         style={{
           background: "linear-gradient(180deg, #E5E5E5 0%, #EFEFEF 100%)",
           boxShadow:
             "inset 0 2px 4px rgba(0, 0, 0, 0.16), inset 0 1px 1px rgba(0, 0, 0, 0.10), 0 1px 0 rgba(255, 255, 255, 0.65)",
         }}
       />
-      {/* Bottom circle */}
+      {/* Bottom circle matching brand logo proportions (196x203) */}
       <div
-        className="h-[42px] w-[42px] rounded-full"
+        className="h-[45.5px] w-[44px] rounded-full"
         style={{
           background: "linear-gradient(180deg, #E5E5E5 0%, #EFEFEF 100%)",
           boxShadow:
@@ -290,7 +290,7 @@ export function CastingCallPage() {
   };
 
   return (
-    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#E2E2E2] px-6 py-12 text-[#1A1A1A]">
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-start bg-[#E2E2E2] px-6 pt-[clamp(64px,30dvh,260px)] pb-12 text-[#1A1A1A]">
       <div className="flex w-full max-w-sm flex-col items-center text-center">
         <DebossedEmblem />
 
