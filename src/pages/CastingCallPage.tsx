@@ -33,7 +33,7 @@ function isValidContact(raw: string): boolean {
 function DebossedEmblem() {
   return (
     <div
-      className="flex flex-col items-center gap-[3.5px] select-none"
+      className="flex flex-col items-center gap-[6px] select-none"
       aria-hidden="true"
     >
       {/* Top half-capsule matching brand logo proportions (190x195) */}
