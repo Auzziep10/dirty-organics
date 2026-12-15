@@ -91,11 +91,11 @@ async function searchWithRapidApi(
   const paths = pathTemplate
     ? [pathTemplate.replace(/\{q\}/gi, encoded)]
     : host.includes('instagram-looter')
-      ? [`/search?query=${encoded}&select=users`]
+      ? [`/search?query=${encoded}`]
       : [
           `/v1/search_users?search_query=${encoded}`,
           `/instagram/search/users?query=${encoded}`,
-          `/search?query=${encoded}&select=users`,
+          `/search?query=${encoded}`,
         ];
 
   let lastStatus = 200;
