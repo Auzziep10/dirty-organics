@@ -214,6 +214,16 @@ export interface OrderRecord {
 
 export type CastingStatus = "new" | "shortlisted" | "selected" | "passed";
 
+export interface CastingCity {
+  id: string;
+  name: string;
+  slug: string;
+  isDefault: boolean;
+  active: boolean;
+  createdAt: string;
+  source?: "firebase" | "local";
+}
+
 export interface CastingApplicant {
   id: string;
   consented: boolean;
@@ -225,6 +235,8 @@ export interface CastingApplicant {
   phone?: string;
   email?: string;
   contact?: string;
+  city?: string;
+  citySlug?: string;
   status: CastingStatus;
   notes?: string;
   createdAt: string;

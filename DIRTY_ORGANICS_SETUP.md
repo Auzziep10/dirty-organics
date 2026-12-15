@@ -45,6 +45,11 @@ In **Firebase Console → `print-shop-os-f8092` → Firestore Database → Rules
       allow create: if true;
       allow read, update, delete: if isInkTheoryAdmin();
     }
+
+    match /dirty_organics_casting_cities/{cityId} {
+      allow read: if true;
+      allow write: if isInkTheoryAdmin();
+    }
 ```
 
 ## 2. Firebase Storage Rules (`print-shop-os-f8092`)

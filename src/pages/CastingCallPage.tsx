@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, BadgeCheck, Camera, ChevronRight, Loader2, Upload, X } from "lucide-react";
 import {
+  DEFAULT_NASHVILLE_CITY,
   extractInstagramUsername,
   isValidInstagramHandle,
   normalizeInstagramHandle,
+  slugifyCityName,
   submitCastingApplication,
+  subscribeToCastingCities,
 } from "../lib/castingService";
+import { CastingCity } from "../types/store";
 
 interface InstagramSuggestion {
   username: string;
@@ -71,6 +76,9 @@ function DebossedEmblem() {
 }
 
 export function CastingCallPage() {
+  const { citySlug: routeCitySlug } = useParams<{ citySlug?: string }>();
+  const [searchParams] = useSearchParams();
+  const [cities, setCities] = useState<CastingCity[]>([DEFAULT_NASHVILLE_CITY]);
   const [step, setStep] = useState<CastingStep>("consent");
   const [consentChecked, setConsentChecked] = useState(false);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
@@ -123,6 +131,36 @@ export function CastingCallPage() {
     setCameraOpen(false);
     setCameraStarting(false);
   };
+
+  // Subscribe to configured casting cities so root & /:citySlug links resolve dynamically
+  useEffect(() => {
+    const unsub = subscribeToCastingCities(setCities);
+    return () => unsub();
+  }, []);
+
+  const activeCity = useMemo(() => {
+    const rawSlug = (routeCitySlug || searchParams.get("city") || "")
+      .trim()
+      .toLowerCase();
+    const cleanedSlug =
+      rawSlug && rawSlug !== "casting" && rawSlug !== "lottery"
+        ? slugifyCityName(rawSlug)
+        : "";
+
+    if (cleanedSlug) {
+      const match = cities.find((c) => c.slug === cleanedSlug);
+      if (match) return { name: match.name, slug: match.slug };
+      const formatted = cleanedSlug
+        .split("-")
+        .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+        .join(" ");
+      return { name: formatted || DEFAULT_NASHVILLE_CITY.name, slug: cleanedSlug };
+    }
+
+    const defaultCity =
+      cities.find((c) => c.isDefault) || cities[0] || DEFAULT_NASHVILLE_CITY;
+    return { name: defaultCity.name, slug: defaultCity.slug };
+  }, [cities, routeCitySlug, searchParams]);
 
   // Keep browser tab neutral so talent don't see Dirty Organics branding
   useEffect(() => {
@@ -421,6 +459,8 @@ export function CastingCallPage() {
         instagram: normalized,
         phone: phone.trim(),
         email: email.trim(),
+        city: activeCity.name,
+        citySlug: activeCity.slug,
       });
       setStep("done");
     } catch (err) {
@@ -444,6 +484,9 @@ export function CastingCallPage() {
               <h1 className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
                 LUXURY FASHION CASTING CALL
               </h1>
+              <p className="mt-2 text-[9px] font-medium tracking-[0.26em] text-neutral-500 uppercase">
+                {activeCity.name}
+              </p>
 
               <div className="mt-6 flex items-center justify-center gap-2 text-left">
                 <input

@@ -5,14 +5,59 @@ import {
   doc,
   onSnapshot,
   query,
+  setDoc,
   updateDoc,
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { COLLECTIONS, db, storage } from "./firebase";
-import { CastingApplicant, CastingStatus } from "../types/store";
+import { CastingApplicant, CastingCity, CastingStatus } from "../types/store";
 
 const LOCAL_STORAGE_KEY = "do_casting_applicants_v1";
 const LOCAL_EVENT = "do-casting-local-updated";
+const LOCAL_CITIES_KEY = "do_casting_cities_v1";
+const LOCAL_CITIES_EVENT = "do-casting-cities-updated";
+
+export const DEFAULT_CASTING_DOMAIN = "https://dirtylottery.com";
+
+export const DEFAULT_NASHVILLE_CITY: CastingCity = {
+  id: "nashville",
+  name: "Nashville",
+  slug: "nashville",
+  isDefault: true,
+  active: true,
+  createdAt: "2026-12-15T00:00:00.000Z",
+};
+
+export function slugifyCityName(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+function readLocalCities(): CastingCity[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_CITIES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalCities(list: CastingCity[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LOCAL_CITIES_KEY, JSON.stringify(list));
+    window.dispatchEvent(new Event(LOCAL_CITIES_EVENT));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function readLocalApplicants(): CastingApplicant[] {
   if (typeof window === "undefined") return [];
@@ -149,6 +194,8 @@ export async function submitCastingApplication(input: {
   instagram: string;
   phone: string;
   email: string;
+  city?: string;
+  citySlug?: string;
 }): Promise<{ id: string; storageMode: "firebase" | "local" }> {
   const createdAt = new Date().toISOString();
   const normalizedInsta = normalizeInstagramHandle(input.instagram);
@@ -156,6 +203,8 @@ export async function submitCastingApplication(input: {
   const trimmedEmail = input.email.trim();
   const combinedContact = [trimmedPhone, trimmedEmail].filter(Boolean).join(" · ");
   const safeHandle = normalizedInsta.replace(/[^a-zA-Z0-9_-]/g, "") || "applicant";
+  const resolvedCity = input.city?.trim() || DEFAULT_NASHVILLE_CITY.name;
+  const resolvedSlug = input.citySlug?.trim() || slugifyCityName(resolvedCity) || DEFAULT_NASHVILLE_CITY.slug;
 
   const [photoUrl, selfieUrl] = await Promise.all([
     uploadCastingPhoto(input.photoFile, input.photoPreviewUrl || "", safeHandle, "upload"),
@@ -172,6 +221,8 @@ export async function submitCastingApplication(input: {
     phone: trimmedPhone,
     email: trimmedEmail,
     contact: combinedContact,
+    city: resolvedCity,
+    citySlug: resolvedSlug,
     status: "new" as CastingStatus,
     notes: "",
     createdAt,
@@ -270,4 +321,172 @@ export async function deleteCastingApplicant(
     return;
   }
   await deleteDoc(doc(db, COLLECTIONS.casting, applicant.id));
+}
+
+// ============================================================================
+// CASTING CITIES (Multi-City Stealth Routing)
+// ============================================================================
+
+export function subscribeToCastingCities(
+  onUpdate: (cities: CastingCity[]) => void
+): () => void {
+  let remoteCities: CastingCity[] = [];
+  let hasRemoteSnapshot = false;
+
+  const emit = () => {
+    const localCities = readLocalCities();
+    const merged = new Map<string, CastingCity>();
+    for (const c of localCities) {
+      merged.set(c.slug, { ...c, source: "local" });
+    }
+    for (const c of remoteCities) {
+      merged.set(c.slug, { ...c, source: "firebase" });
+    }
+    let list = Array.from(merged.values());
+    // Seed Nashville as the built-in default if no cities have been created yet
+    if (list.length === 0) {
+      list = [{ ...DEFAULT_NASHVILLE_CITY, source: hasRemoteSnapshot ? "firebase" : "local" }];
+    }
+    // Sort default city first, then by creation time
+    list.sort((a, b) => {
+      if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+      return (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
+    });
+    onUpdate(list);
+  };
+
+  const handleLocalChange = () => emit();
+  if (typeof window !== "undefined") {
+    window.addEventListener(LOCAL_CITIES_EVENT, handleLocalChange);
+    window.addEventListener("storage", handleLocalChange);
+  }
+
+  const q = query(collection(db, COLLECTIONS.castingCities));
+  const unsubRemote = onSnapshot(
+    q,
+    (snap) => {
+      hasRemoteSnapshot = true;
+      remoteCities = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<CastingCity, "id">),
+        source: "firebase" as const,
+      }));
+      emit();
+    },
+    () => {
+      remoteCities = [];
+      emit();
+    }
+  );
+
+  emit();
+
+  return () => {
+    unsubRemote();
+    if (typeof window !== "undefined") {
+      window.removeEventListener(LOCAL_CITIES_EVENT, handleLocalChange);
+      window.removeEventListener("storage", handleLocalChange);
+    }
+  };
+}
+
+export async function createCastingCity(
+  input: { name: string; slug?: string; isDefault?: boolean },
+  existingCities: CastingCity[]
+): Promise<CastingCity> {
+  const name = input.name.trim();
+  const slug = slugifyCityName(input.slug || name);
+  if (!name || !slug) {
+    throw new Error("Please enter a valid city name.");
+  }
+
+  const shouldBeDefault = Boolean(input.isDefault) || existingCities.length === 0;
+  const createdAt = new Date().toISOString();
+  const record: Omit<CastingCity, "id" | "source"> = {
+    name,
+    slug,
+    isDefault: shouldBeDefault,
+    active: true,
+    createdAt,
+  };
+
+  try {
+    // Ensure Nashville is persisted if this is the first Firestore write alongside it
+    const hasOnlySeededNashville =
+      existingCities.length === 1 &&
+      existingCities[0].slug === DEFAULT_NASHVILLE_CITY.slug &&
+      existingCities[0].id === DEFAULT_NASHVILLE_CITY.id &&
+      slug !== DEFAULT_NASHVILLE_CITY.slug;
+
+    if (hasOnlySeededNashville) {
+      await setDoc(doc(db, COLLECTIONS.castingCities, DEFAULT_NASHVILLE_CITY.slug), {
+        name: DEFAULT_NASHVILLE_CITY.name,
+        slug: DEFAULT_NASHVILLE_CITY.slug,
+        isDefault: !shouldBeDefault,
+        active: true,
+        createdAt: DEFAULT_NASHVILLE_CITY.createdAt,
+      });
+    }
+
+    if (shouldBeDefault) {
+      await Promise.all(
+        existingCities
+          .filter((c) => c.slug !== slug && c.isDefault && c.source === "firebase")
+          .map((c) =>
+            updateDoc(doc(db, COLLECTIONS.castingCities, c.id), { isDefault: false }).catch(
+              () => {}
+            )
+          )
+      );
+    }
+
+    await setDoc(doc(db, COLLECTIONS.castingCities, slug), record);
+    return { id: slug, ...record, source: "firebase" };
+  } catch {
+    const base = readLocalCities();
+    const updated = base
+      .filter((c) => c.slug !== slug)
+      .map((c) => (shouldBeDefault ? { ...c, isDefault: false } : c));
+    const created: CastingCity = { id: slug, ...record, source: "local" };
+    writeLocalCities([...updated, created]);
+    return created;
+  }
+}
+
+export async function setDefaultCastingCity(
+  target: CastingCity,
+  allCities: CastingCity[]
+): Promise<void> {
+  try {
+    // Upsert target as default and unset all other cities in Firestore
+    await Promise.all(
+      allCities.map((c) =>
+        setDoc(
+          doc(db, COLLECTIONS.castingCities, c.slug),
+          {
+            name: c.name,
+            slug: c.slug,
+            isDefault: c.slug === target.slug,
+            active: c.active,
+            createdAt: c.createdAt || new Date().toISOString(),
+          },
+          { merge: true }
+        )
+      )
+    );
+  } catch {
+    const updated = allCities.map((c) => ({
+      ...c,
+      isDefault: c.slug === target.slug,
+    }));
+    writeLocalCities(updated);
+  }
+}
+
+export async function deleteCastingCity(city: CastingCity): Promise<void> {
+  if (city.source === "local") {
+    writeLocalCities(readLocalCities().filter((c) => c.slug !== city.slug));
+    return;
+  }
+  await deleteDoc(doc(db, COLLECTIONS.castingCities, city.id));
 }

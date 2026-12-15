@@ -33,13 +33,17 @@ function AppRoutes() {
   if (castingOnly) {
     return (
       <Routes>
+        <Route path="/:citySlug" element={<CastingCallPage />} />
         <Route path="*" element={<CastingCallPage />} />
       </Routes>
     );
   }
 
   const isStandaloneCasting =
-    location.pathname === "/casting" || location.pathname === "/lottery";
+    location.pathname === "/casting" ||
+    location.pathname.startsWith("/casting/") ||
+    location.pathname === "/lottery" ||
+    location.pathname.startsWith("/lottery/");
 
   return (
     <>
@@ -49,7 +53,9 @@ function AppRoutes() {
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
         <Route path="/casting" element={<CastingCallPage />} />
+        <Route path="/casting/:citySlug" element={<CastingCallPage />} />
         <Route path="/lottery" element={<CastingCallPage />} />
+        <Route path="/lottery/:citySlug" element={<CastingCallPage />} />
       </Routes>
       {!isStandaloneCasting && <AuthModal />}
     </>

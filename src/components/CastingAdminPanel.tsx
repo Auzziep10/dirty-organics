@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Copy,
@@ -7,14 +7,24 @@ import {
   ExternalLink,
   LayoutGrid,
   List,
+  MapPin,
+  Plus,
   Search,
   Sparkles,
+  Star,
   Trash2,
   X,
 } from "lucide-react";
-import { CastingApplicant, CastingStatus } from "../types/store";
+import { CastingApplicant, CastingCity, CastingStatus } from "../types/store";
 import {
+  createCastingCity,
+  DEFAULT_CASTING_DOMAIN,
+  DEFAULT_NASHVILLE_CITY,
   deleteCastingApplicant,
+  deleteCastingCity,
+  setDefaultCastingCity,
+  slugifyCityName,
+  subscribeToCastingCities,
   updateCastingApplicant,
 } from "../lib/castingService";
 
@@ -34,6 +44,11 @@ export function CastingAdminPanel({
   applicants,
   onToast,
 }: CastingAdminPanelProps) {
+  const [cities, setCities] = useState<CastingCity[]>([DEFAULT_NASHVILLE_CITY]);
+  const [newCityName, setNewCityName] = useState("");
+  const [addingCity, setAddingCity] = useState(false);
+  const [copiedCitySlug, setCopiedCitySlug] = useState<string | null>(null);
+  const [cityFilter, setCityFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<CastingStatus | "all">("all");
   const [luxuryOnly, setLuxuryOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -48,8 +63,108 @@ export function CastingAdminPanel({
   } | null>(null);
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
 
-  const castingUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/casting` : "/casting";
+  useEffect(() => {
+    const unsub = subscribeToCastingCities(setCities);
+    return () => unsub();
+  }, []);
+
+  const defaultCity =
+    cities.find((c) => c.isDefault) || cities[0] || DEFAULT_NASHVILLE_CITY;
+
+  const castingUrl = `${DEFAULT_CASTING_DOMAIN}/${defaultCity.slug}`;
+
+  const cityEntryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const a of applicants) {
+      const slug = a.citySlug || slugifyCityName(a.city || "") || "nashville";
+      counts[slug] = (counts[slug] || 0) + 1;
+    }
+    return counts;
+  }, [applicants]);
+
+  const handleAddCity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newCityName.trim();
+    if (!trimmed) return;
+    const slug = slugifyCityName(trimmed);
+    if (!slug) {
+      onToast("err", "Enter a valid city name.");
+      return;
+    }
+    if (cities.some((c) => c.slug === slug)) {
+      onToast("err", `${trimmed} already exists.`);
+      return;
+    }
+    setAddingCity(true);
+    try {
+      const created = await createCastingCity({ name: trimmed, slug }, cities);
+      setNewCityName("");
+      onToast(
+        "ok",
+        `Created ${created.name} (${DEFAULT_CASTING_DOMAIN}/${created.slug}).`
+      );
+    } catch (err) {
+      onToast(
+        "err",
+        err instanceof Error ? err.message : "Could not create city."
+      );
+    } finally {
+      setAddingCity(false);
+    }
+  };
+
+  const handleSetDefaultCity = async (city: CastingCity) => {
+    try {
+      await setDefaultCastingCity(city, cities);
+      onToast(
+        "ok",
+        `${DEFAULT_CASTING_DOMAIN}/ now routes to ${city.name}.`
+      );
+    } catch (err) {
+      onToast(
+        "err",
+        err instanceof Error ? err.message : "Could not update default city."
+      );
+    }
+  };
+
+  const handleDeleteCity = async (city: CastingCity) => {
+    if (cities.length <= 1) {
+      onToast("err", "At least one casting city must remain.");
+      return;
+    }
+    try {
+      await deleteCastingCity(city);
+      if (cityFilter === city.slug) setCityFilter("all");
+      if (city.isDefault) {
+        const nextDefault = cities.find((c) => c.slug !== city.slug);
+        if (nextDefault) {
+          await setDefaultCastingCity(
+            nextDefault,
+            cities.filter((c) => c.slug !== city.slug)
+          );
+        }
+      }
+      onToast("ok", `Removed city ${city.name}.`);
+    } catch (err) {
+      onToast(
+        "err",
+        err instanceof Error ? err.message : "Could not remove city."
+      );
+    }
+  };
+
+  const handleCopyCityLink = async (city: CastingCity) => {
+    const url = `${DEFAULT_CASTING_DOMAIN}/${city.slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedCitySlug(city.slug);
+      onToast("ok", `Copied ${city.name} casting link: ${url}`);
+      setTimeout(() => setCopiedCitySlug((prev) => (prev === city.slug ? null : prev)), 2500);
+    } catch {
+      onToast("err", "Could not copy link to clipboard.");
+    }
+  };
 
   const stats = useMemo(() => {
     const total = applicants.length;
@@ -63,10 +178,13 @@ export function CastingAdminPanel({
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return applicants.filter((a) => {
+      const aCitySlug = a.citySlug || slugifyCityName(a.city || "") || "nashville";
+      if (cityFilter !== "all" && aCitySlug !== cityFilter) return false;
       if (statusFilter !== "all" && a.status !== statusFilter) return false;
       if (luxuryOnly && !a.lovesLuxuryFashion) return false;
       if (q) {
         const matchesInsta = a.instagram.toLowerCase().includes(q);
+        const matchesCity = (a.city || "Nashville").toLowerCase().includes(q);
         const matchesPhone = (a.phone || "").toLowerCase().includes(q);
         const matchesEmail = (a.email || "").toLowerCase().includes(q);
         const matchesContact = (a.contact || "").toLowerCase().includes(q);
@@ -74,6 +192,7 @@ export function CastingAdminPanel({
         const matchesNotes = (a.notes || "").toLowerCase().includes(q);
         if (
           !matchesInsta &&
+          !matchesCity &&
           !matchesPhone &&
           !matchesEmail &&
           !matchesContact &&
@@ -85,7 +204,7 @@ export function CastingAdminPanel({
       }
       return true;
     });
-  }, [applicants, statusFilter, luxuryOnly, searchQuery]);
+  }, [applicants, cityFilter, statusFilter, luxuryOnly, searchQuery]);
 
   const handleCopyLink = async () => {
     try {
@@ -173,6 +292,7 @@ export function CastingAdminPanel({
     }
     const headers = [
       "Submitted At",
+      "City",
       "Status",
       "Instagram",
       "Phone",
@@ -196,6 +316,7 @@ export function CastingAdminPanel({
         !a.email && a.contact && a.contact.includes("@") ? a.contact : "";
       return [
         a.createdAt ? new Date(a.createdAt).toLocaleString() : "",
+        a.city || "Nashville",
         a.status,
         a.instagram,
         a.phone || fallbackPhone,
@@ -282,6 +403,134 @@ export function CastingAdminPanel({
         </div>
       </div>
 
+      {/* Casting Cities & Stealth Link Routing */}
+      <div className="border border-neutral-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.18em] text-black uppercase">
+              <MapPin className="h-3.5 w-3.5" />
+              Casting Cities &amp; Links ({cities.length})
+            </h3>
+            <p className="mt-0.5 text-[11px] text-neutral-500">
+              Each city gets its own stealth URL (e.g.{" "}
+              <code className="rounded bg-neutral-100 px-1 py-0.5 text-[10px] text-black">
+                dirtylottery.com/nashville
+              </code>
+              ). The root link{" "}
+              <code className="rounded bg-neutral-100 px-1 py-0.5 text-[10px] text-black">
+                dirtylottery.com/
+              </code>{" "}
+              routes to whichever city is marked <strong>Default</strong>.
+            </p>
+          </div>
+
+          <form onSubmit={handleAddCity} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={newCityName}
+              onChange={(e) => setNewCityName(e.target.value)}
+              placeholder="New city (e.g. Los Angeles)"
+              className="h-8 w-48 border border-neutral-300 bg-neutral-50 px-2.5 text-xs text-black outline-none transition focus:border-black focus:bg-white"
+            />
+            <button
+              type="submit"
+              disabled={addingCity || !newCityName.trim()}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 bg-black px-3 text-[10px] font-semibold tracking-[0.14em] text-white uppercase transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add City
+            </button>
+          </form>
+        </div>
+
+        {newCityName.trim() && (
+          <p className="mt-2 text-[10px] text-neutral-500">
+            New stealth link preview:{" "}
+            <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-black">
+              {DEFAULT_CASTING_DOMAIN}/{slugifyCityName(newCityName) || "..."}
+            </code>
+          </p>
+        )}
+
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {cities.map((city) => {
+            const count = cityEntryCounts[city.slug] || 0;
+            const cityUrl = `${DEFAULT_CASTING_DOMAIN}/${city.slug}`;
+            const isCopied = copiedCitySlug === city.slug;
+            return (
+              <div
+                key={city.slug}
+                className={`flex items-center justify-between gap-2 border p-2.5 transition ${
+                  city.isDefault
+                    ? "border-black bg-neutral-50"
+                    : "border-neutral-200 bg-white"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-xs font-semibold text-black">
+                      {city.name}
+                    </span>
+                    {city.isDefault && (
+                      <span className="rounded bg-black px-1.5 py-0.5 text-[8px] font-semibold tracking-[0.14em] text-white uppercase">
+                        Default
+                      </span>
+                    )}
+                    <span className="text-[10px] text-neutral-400">
+                      ({count})
+                    </span>
+                  </div>
+                  <a
+                    href={cityUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-0.5 block truncate text-[10px] text-neutral-500 hover:text-black hover:underline"
+                  >
+                    dirtylottery.com/{city.slug}
+                  </a>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyCityLink(city)}
+                    title={`Copy ${cityUrl}`}
+                    className="inline-flex items-center gap-1 border border-neutral-300 bg-white px-2 py-1 text-[9px] font-semibold tracking-[0.1em] text-black uppercase transition hover:border-black"
+                  >
+                    {isCopied ? (
+                      <Check className="h-3 w-3 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {isCopied ? "Copied" : "Copy"}
+                  </button>
+                  {!city.isDefault && (
+                    <button
+                      type="button"
+                      onClick={() => handleSetDefaultCity(city)}
+                      title="Route dirtylottery.com/ root URL to this city"
+                      className="border border-neutral-200 bg-white p-1 text-neutral-400 transition hover:border-black hover:text-black"
+                    >
+                      <Star className="h-3 w-3" />
+                    </button>
+                  )}
+                  {cities.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCity(city)}
+                      title={`Remove ${city.name}`}
+                      className="border border-neutral-200 bg-white p-1 text-neutral-400 transition hover:border-red-300 hover:text-red-600"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Summary Stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="border border-neutral-200 bg-white p-4">
@@ -351,7 +600,7 @@ export function CastingAdminPanel({
               <p className="mt-1 text-base font-semibold tracking-wide">
                 {drawnApplicant.instagram}{" "}
                 <span className="text-xs font-normal text-neutral-400">
-                  · Age {drawnApplicant.age} · Luxury Fashion:{" "}
+                  · {drawnApplicant.city || "Nashville"} · Age {drawnApplicant.age} · Luxury Fashion:{" "}
                   {drawnApplicant.lovesLuxuryFashion ? "Y" : "N"}
                   {drawnApplicant.phone ? ` · ${drawnApplicant.phone}` : ""}
                   {drawnApplicant.email ? ` · ${drawnApplicant.email}` : ""}
@@ -391,7 +640,43 @@ export function CastingAdminPanel({
       )}
 
       {/* Filters & Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white p-3.5">
+      <div className="space-y-2.5 border border-neutral-200 bg-white p-3.5">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-neutral-100 pb-2.5">
+          <span className="mr-1 text-[10px] font-semibold tracking-[0.14em] text-neutral-400 uppercase">
+            City:
+          </span>
+          <button
+            type="button"
+            onClick={() => setCityFilter("all")}
+            className={`rounded-full px-3 py-1 text-[10px] font-semibold tracking-[0.14em] uppercase transition ${
+              cityFilter === "all"
+                ? "bg-black text-white"
+                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+            }`}
+          >
+            All ({applicants.length})
+          </button>
+          {cities.map((city) => {
+            const active = cityFilter === city.slug;
+            const count = cityEntryCounts[city.slug] || 0;
+            return (
+              <button
+                key={city.slug}
+                type="button"
+                onClick={() => setCityFilter(city.slug)}
+                className={`rounded-full px-3 py-1 text-[10px] font-semibold tracking-[0.14em] uppercase transition ${
+                  active
+                    ? "bg-black text-white"
+                    : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                }`}
+              >
+                {city.name} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {(["all", "new", "shortlisted", "selected", "passed"] as const).map(
             (st) => {
@@ -465,6 +750,7 @@ export function CastingAdminPanel({
             </button>
           </div>
         </div>
+        </div>
       </div>
 
       {/* Applicants Grid or Table */}
@@ -480,6 +766,7 @@ export function CastingAdminPanel({
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50 text-[10px] font-semibold tracking-[0.14em] text-neutral-500 uppercase">
                 <th className="px-4 py-3">Photos</th>
+                <th className="px-4 py-3">City</th>
                 <th className="px-4 py-3">Instagram</th>
                 <th className="px-4 py-3">Phone &amp; Email</th>
                 <th className="px-4 py-3">Age</th>
@@ -543,6 +830,11 @@ export function CastingAdminPanel({
                           </button>
                         )}
                       </div>
+                    </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <span className="inline-block rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] text-neutral-700 uppercase">
+                        {applicant.city || "Nashville"}
+                      </span>
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-black whitespace-nowrap">
                       <a
@@ -822,7 +1114,10 @@ export function CastingAdminPanel({
 
                 <div className="mt-1.5 flex items-center justify-between text-[10px] tracking-[0.12em] text-neutral-500 uppercase">
                   <span>
-                    Luxury Fashion:{" "}
+                    <strong className="text-black">
+                      {applicant.city || "Nashville"}
+                    </strong>{" "}
+                    · Luxury:{" "}
                     <strong className="text-black">
                       {applicant.lovesLuxuryFashion ? "Y" : "N"}
                     </strong>
