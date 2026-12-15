@@ -86,7 +86,12 @@ async function searchWithRapidApi(
   apiKey: string,
   host: string,
   pathTemplate?: string
-): Promise<{ users: NormalizedUser[]; upstreamStatus?: number; upstreamMessage?: string }> {
+): Promise<{
+  users: NormalizedUser[];
+  upstreamStatus?: number;
+  upstreamMessage?: string;
+  debugInfo?: unknown;
+}> {
   const encoded = encodeURIComponent(query);
   const paths = pathTemplate
     ? [pathTemplate.replace(/\{q\}/gi, encoded)]
@@ -100,6 +105,7 @@ async function searchWithRapidApi(
 
   let lastStatus = 200;
   let lastMessage: string | undefined;
+  let lastDebug: unknown;
   for (const rawPath of paths) {
     const url = rawPath.startsWith('http')
       ? rawPath
@@ -113,13 +119,25 @@ async function searchWithRapidApi(
         },
       });
       lastStatus = res.status;
-      const data: any = await res.json().catch(() => null);
+      const text = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+      lastDebug = {
+        host,
+        path: rawPath,
+        status: res.status,
+        keys: data && typeof data === 'object' ? Object.keys(data) : null,
+        snippet: text.slice(0, 300),
+      };
       if (data && typeof data === 'object') {
         const msg = data.message || data.error || data.detail;
         if (typeof msg === 'string' && msg) lastMessage = msg;
       }
       if (!res.ok) {
-        // Don't retry other paths on auth/quota/rate-limit errors
         if (res.status === 401 || res.status === 402 || res.status === 403 || res.status === 429) {
           break;
         }
@@ -127,14 +145,19 @@ async function searchWithRapidApi(
       }
       const users = normalizeUsers(extractRawUserList(data));
       if (users.length > 0) {
-        return { users, upstreamStatus: res.status };
+        return { users, upstreamStatus: res.status, debugInfo: lastDebug };
       }
     } catch (err: any) {
       lastMessage = err?.message || 'Fetch failed';
     }
   }
 
-  return { users: [], upstreamStatus: lastStatus, upstreamMessage: lastMessage };
+  return {
+    users: [],
+    upstreamStatus: lastStatus,
+    upstreamMessage: lastMessage,
+    debugInfo: lastDebug,
+  };
 }
 
 async function searchWithHikerApi(
@@ -224,6 +247,7 @@ export default async function handler(req: Request) {
         ? await searchWithHikerApi(rawQuery, hikerKey)
         : await searchWithEnsembleData(rawQuery, ensembleToken!);
 
+    const wantDebug = searchParams.get('debug') === '1';
     return json(
       {
         configured: true,
@@ -234,9 +258,10 @@ export default async function handler(req: Request) {
         ...(result.users.length === 0 && 'upstreamMessage' in result && result.upstreamMessage
           ? { upstreamMessage: result.upstreamMessage }
           : {}),
+        ...(wantDebug && 'debugInfo' in result ? { debugInfo: result.debugInfo } : {}),
       },
       200,
-      result.users.length > 0 ? 300 : 0
+      result.users.length > 0 && !wantDebug ? 300 : 0
     );
   } catch (err: any) {
     console.error('Instagram search error:', err);
