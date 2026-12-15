@@ -473,11 +473,11 @@ export function CastingCallPage() {
   };
 
   return (
-    <main className="relative flex min-h-dvh w-full flex-col items-center justify-start bg-[#E2E2E2] px-6 pt-[max(32px,calc(50dvh-95px))] pb-12 text-[#1A1A1A]">
+    <main className="relative flex h-dvh w-full flex-col items-center justify-start overflow-hidden overscroll-none bg-[#E2E2E2] px-6 pt-[max(20px,calc(50dvh-95px))] pb-4 text-[#1A1A1A] [@media(max-height:560px)]:pt-4">
       <div className="flex w-full max-w-sm flex-col items-center text-center">
         <DebossedEmblem />
 
-        <div className="mt-14 w-full">
+        <div className="mt-7 w-full sm:mt-12 [@media(max-height:560px)]:mt-4">
           {/* SCREEN 1: CONSENT */}
           {step === "consent" && (
             <div className="flex flex-col items-center">
@@ -550,7 +550,7 @@ export function CastingCallPage() {
                   setAge(e.target.value.replace(/[^0-9]/g, ""));
                   if (error) setError(null);
                 }}
-                className="mt-6 h-9 w-36 bg-white px-3 text-center text-xs font-normal tracking-[0.14em] text-black outline-none transition focus:ring-1 focus:ring-black/25"
+                className="mt-5 h-10 w-40 bg-white px-3 text-center text-[16px] font-normal tracking-[0.12em] text-black outline-none transition focus:ring-1 focus:ring-black/25 sm:mt-6 sm:h-9 sm:w-36 sm:text-xs [@media(max-height:560px)]:mt-3"
               />
               {error && (
                 <p className="mt-3 text-[9px] font-medium tracking-[0.2em] text-neutral-600 uppercase">
@@ -617,8 +617,8 @@ export function CastingCallPage() {
                   <Upload className="h-4 w-4" strokeWidth={1.6} />
                 </button>
               ) : (
-                <div className="mt-6 flex flex-col items-center">
-                  <div className="h-44 w-44 overflow-hidden bg-white p-1 shadow-sm">
+                <div className="mt-4 flex flex-col items-center sm:mt-6">
+                  <div className="h-36 w-36 overflow-hidden bg-white p-1 shadow-sm sm:h-44 sm:w-44">
                     <img
                       src={photoPreview}
                       alt="Your uploaded casting photo preview"
@@ -670,8 +670,8 @@ export function CastingCallPage() {
               />
 
               {cameraOpen ? (
-                <div className="mt-6 flex flex-col items-center">
-                  <div className="relative h-64 w-64 overflow-hidden bg-black p-1 shadow-sm sm:h-72 sm:w-72">
+                <div className="mt-4 flex flex-col items-center sm:mt-6">
+                  <div className="relative h-44 w-44 overflow-hidden bg-black p-1 shadow-sm sm:h-64 sm:w-64">
                     <video
                       ref={videoRef}
                       autoPlay
@@ -680,7 +680,7 @@ export function CastingCallPage() {
                       className="h-full w-full -scale-x-100 object-cover"
                     />
                   </div>
-                  <div className="mt-5 flex items-center gap-5">
+                  <div className="mt-4 flex items-center gap-5 sm:mt-5">
                     <button
                       type="button"
                       onClick={stopCamera}
@@ -723,8 +723,8 @@ export function CastingCallPage() {
                   )}
                 </button>
               ) : (
-                <div className="mt-6 flex flex-col items-center">
-                  <div className="h-44 w-44 overflow-hidden bg-white p-1 shadow-sm">
+                <div className="mt-4 flex flex-col items-center sm:mt-6">
+                  <div className="h-36 w-36 overflow-hidden bg-white p-1 shadow-sm sm:h-44 sm:w-44">
                     <img
                       src={selfiePreview}
                       alt="Your live selfie preview"
@@ -775,10 +775,10 @@ export function CastingCallPage() {
                 >
                   INSTA
                 </label>
-                <div ref={instaBoxRef} className="relative mt-6 w-56">
-                  <div className="flex h-9 w-full items-center bg-white transition focus-within:ring-1 focus-within:ring-black/25">
+                <div ref={instaBoxRef} className="relative mt-5 w-64 sm:mt-6 sm:w-56 [@media(max-height:560px)]:mt-3">
+                  <div className="flex h-10 w-full items-center bg-white transition focus-within:ring-1 focus-within:ring-black/25 sm:h-9">
                     <span
-                      className="pointer-events-none select-none pl-3 text-xs font-normal text-neutral-400"
+                      className="pointer-events-none select-none pl-3 text-[16px] font-normal text-neutral-400 sm:text-xs"
                       aria-hidden="true"
                     >
                       @
@@ -839,7 +839,7 @@ export function CastingCallPage() {
                         setInstaPickedHandle(null);
                         if (error) setError(null);
                       }}
-                      className="h-full w-full bg-transparent pr-2 pl-1 text-left text-xs font-normal tracking-[0.06em] text-black placeholder:text-neutral-300 outline-none"
+                      className="h-full w-full bg-transparent pr-2 pl-1 text-left text-[16px] font-normal tracking-[0.04em] text-black placeholder:text-neutral-300 outline-none sm:text-xs sm:tracking-[0.06em]"
                     />
                     {instaSearching && (
                       <Loader2
@@ -853,7 +853,7 @@ export function CastingCallPage() {
                     <ul
                       id="insta-suggestions-list"
                       role="listbox"
-                      className="absolute top-full right-0 left-0 z-20 mt-1 max-h-60 overflow-y-auto border border-black/10 bg-white text-left shadow-md"
+                      className="absolute top-full right-0 left-0 z-20 mt-1 max-h-36 overflow-y-auto border border-black/10 bg-white text-left shadow-md sm:max-h-56"
                     >
                       {instaSuggestions.map((u, idx) => {
                         const isActive = idx === instaActiveIndex;
@@ -965,7 +965,7 @@ export function CastingCallPage() {
                   setPhone(e.target.value);
                   if (error) setError(null);
                 }}
-                className="mt-6 h-9 w-56 bg-white px-3 text-center text-xs font-normal tracking-[0.06em] text-black outline-none transition focus:ring-1 focus:ring-black/25"
+                className="mt-5 h-10 w-64 bg-white px-3 text-center text-[16px] font-normal tracking-[0.04em] text-black outline-none transition focus:ring-1 focus:ring-black/25 sm:mt-6 sm:h-9 sm:w-56 sm:text-xs sm:tracking-[0.06em] [@media(max-height:560px)]:mt-3"
               />
               {error && (
                 <p className="mt-3 text-[9px] font-medium tracking-[0.2em] text-neutral-600 uppercase">
@@ -1009,7 +1009,7 @@ export function CastingCallPage() {
                   setEmail(e.target.value);
                   if (error) setError(null);
                 }}
-                className="mt-6 h-9 w-56 bg-white px-3 text-center text-xs font-normal tracking-[0.04em] text-black outline-none transition focus:ring-1 focus:ring-black/25"
+                className="mt-5 h-10 w-64 bg-white px-3 text-center text-[16px] font-normal tracking-[0.02em] text-black outline-none transition focus:ring-1 focus:ring-black/25 sm:mt-6 sm:h-9 sm:w-56 sm:text-xs sm:tracking-[0.04em] [@media(max-height:560px)]:mt-3"
               />
               {error && (
                 <p className="mt-3 text-[9px] font-medium tracking-[0.2em] text-neutral-600 uppercase">
