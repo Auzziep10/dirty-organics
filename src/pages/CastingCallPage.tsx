@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BadgeCheck, Camera, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Camera, ChevronRight, Loader2, Upload } from "lucide-react";
 import {
   extractInstagramUsername,
   isValidInstagramHandle,
@@ -18,18 +18,23 @@ type CastingStep =
   | "consent"
   | "age"
   | "luxury"
-  | "photo"
+  | "uploadPhoto"
+  | "selfie"
   | "insta"
-  | "contact"
+  | "phone"
+  | "email"
   | "done";
 
-function isValidContact(raw: string): boolean {
+function isValidPhone(raw: string): boolean {
   const v = raw.trim();
-  if (!v) return false;
-  const emailLike = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  if (!v || /[a-zA-Z]/.test(v)) return false;
   const digits = v.replace(/\D/g, "");
-  const phoneLike = digits.length >= 7 && digits.length <= 15 && !/[a-zA-Z]/.test(v);
-  return emailLike || phoneLike;
+  return digits.length >= 7 && digits.length <= 15;
+}
+
+function isValidEmail(raw: string): boolean {
+  const v = raw.trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 }
 
 /**
@@ -73,6 +78,8 @@ export function CastingCallPage() {
   );
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [selfieFile, setSelfieFile] = useState<File | null>(null);
+  const [selfiePreview, setSelfiePreview] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(false);
   const [instagram, setInstagram] = useState("");
@@ -88,17 +95,20 @@ export function CastingCallPage() {
   const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>(
     {}
   );
-  const [contact, setContact] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const selfieFileInputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const ageInputRef = useRef<HTMLInputElement | null>(null);
   const instaInputRef = useRef<HTMLInputElement | null>(null);
   const instaBoxRef = useRef<HTMLDivElement | null>(null);
-  const contactInputRef = useRef<HTMLInputElement | null>(null);
+  const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -121,16 +131,18 @@ export function CastingCallPage() {
     };
   }, []);
 
-  // Auto-focus inputs when stepping into text screens; stop camera if leaving photo step
+  // Auto-focus inputs when stepping into text screens; stop camera if leaving selfie step
   useEffect(() => {
     if (step === "age") {
       ageInputRef.current?.focus();
     } else if (step === "insta") {
       instaInputRef.current?.focus();
-    } else if (step === "contact") {
-      contactInputRef.current?.focus();
+    } else if (step === "phone") {
+      phoneInputRef.current?.focus();
+    } else if (step === "email") {
+      emailInputRef.current?.focus();
     }
-    if (step !== "photo") {
+    if (step !== "selfie") {
       stopCamera();
     }
   }, [step]);
@@ -235,7 +247,7 @@ export function CastingCallPage() {
       !navigator.mediaDevices ||
       !navigator.mediaDevices.getUserMedia
     ) {
-      fileInputRef.current?.click();
+      selfieFileInputRef.current?.click();
       return;
     }
 
@@ -251,16 +263,16 @@ export function CastingCallPage() {
         audio: false,
       });
       streamRef.current = stream;
-      if (photoPreview) {
-        URL.revokeObjectURL(photoPreview);
-        setPhotoPreview(null);
-        setPhotoFile(null);
+      if (selfiePreview) {
+        URL.revokeObjectURL(selfiePreview);
+        setSelfiePreview(null);
+        setSelfieFile(null);
       }
       setCameraOpen(true);
     } catch {
       setCameraStarting(false);
       // Graceful fallback to native camera/file picker if permission denied or no webcam
-      fileInputRef.current?.click();
+      selfieFileInputRef.current?.click();
     } finally {
       setCameraStarting(false);
     }
@@ -287,11 +299,11 @@ export function CastingCallPage() {
         const captured = new File([blob], `casting-selfie-${Date.now()}.jpg`, {
           type: "image/jpeg",
         });
-        if (photoPreview) {
-          URL.revokeObjectURL(photoPreview);
+        if (selfiePreview) {
+          URL.revokeObjectURL(selfiePreview);
         }
-        setPhotoFile(captured);
-        setPhotoPreview(URL.createObjectURL(captured));
+        setSelfieFile(captured);
+        setSelfiePreview(URL.createObjectURL(captured));
         stopCamera();
         setError(null);
       },
@@ -319,10 +331,10 @@ export function CastingCallPage() {
   const handleLuxuryChoice = (choice: boolean) => {
     setLovesLuxuryFashion(choice);
     setError(null);
-    setStep("photo");
+    setStep("uploadPhoto");
   };
 
-  const handlePhotoSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadPhotoSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (photoPreview) {
@@ -333,9 +345,29 @@ export function CastingCallPage() {
     setError(null);
   };
 
-  const handlePhotoContinue = () => {
+  const handleUploadPhotoContinue = () => {
     if (!photoFile) {
-      setError("PLEASE SNAP OR UPLOAD A PHOTO");
+      setError("PLEASE UPLOAD A PHOTO");
+      return;
+    }
+    setError(null);
+    setStep("selfie");
+  };
+
+  const handleSelfieSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (selfiePreview) {
+      URL.revokeObjectURL(selfiePreview);
+    }
+    setSelfieFile(file);
+    setSelfiePreview(URL.createObjectURL(file));
+    setError(null);
+  };
+
+  const handleSelfieContinue = () => {
+    if (!selfieFile) {
+      setError("PLEASE SNAP A SELFIE");
       return;
     }
     setError(null);
@@ -355,13 +387,23 @@ export function CastingCallPage() {
     }
     setInstagram(username);
     setError(null);
-    setStep("contact");
+    setStep("phone");
+  };
+
+  const handlePhoneContinue = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValidPhone(phone)) {
+      setError("ENTER A VALID PHONE NUMBER");
+      return;
+    }
+    setError(null);
+    setStep("email");
   };
 
   const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidContact(contact)) {
-      setError("ENTER A VALID PHONE OR EMAIL");
+    if (!isValidEmail(email)) {
+      setError("ENTER A VALID EMAIL");
       return;
     }
     const normalized = normalizeInstagramHandle(instagram);
@@ -372,8 +414,10 @@ export function CastingCallPage() {
         age: Number.parseInt(age.trim(), 10),
         lovesLuxuryFashion: Boolean(lovesLuxuryFashion),
         photoFile,
+        selfieFile,
         instagram: normalized,
-        contact: contact.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
       });
       setStep("done");
     } catch (err) {
@@ -475,19 +519,80 @@ export function CastingCallPage() {
             </div>
           )}
 
-          {/* SCREEN 4: SNAP ME */}
-          {step === "photo" && (
+          {/* SCREEN 4: UPLOAD A PHOTO */}
+          {step === "uploadPhoto" && (
+            <div className="flex flex-col items-center">
+              <p className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
+                UPLOAD A PHOTO
+              </p>
+
+              <input
+                ref={uploadInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadPhotoSelected}
+                className="hidden"
+              />
+
+              {!photoPreview ? (
+                <button
+                  type="button"
+                  onClick={() => uploadInputRef.current?.click()}
+                  aria-label="Upload a photo"
+                  className="mt-8 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-neutral-800 active:scale-[0.96]"
+                >
+                  <Upload className="h-4 w-4" strokeWidth={1.6} />
+                </button>
+              ) : (
+                <div className="mt-6 flex flex-col items-center">
+                  <div className="h-44 w-44 overflow-hidden bg-white p-1 shadow-sm">
+                    <img
+                      src={photoPreview}
+                      alt="Your uploaded casting photo preview"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="mt-4 flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => uploadInputRef.current?.click()}
+                      className="cursor-pointer text-[9px] font-medium tracking-[0.22em] text-neutral-600 uppercase underline underline-offset-4 transition hover:text-black"
+                    >
+                      CHANGE
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleUploadPhotoContinue}
+                      aria-label="Continue with uploaded photo"
+                      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-neutral-800 active:scale-[0.96]"
+                    >
+                      <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <p className="mt-3 text-[9px] font-medium tracking-[0.2em] text-neutral-600 uppercase">
+                  {error}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* SCREEN 5: SNAP ME (LIVE SELFIE) */}
+          {step === "selfie" && (
             <div className="flex flex-col items-center">
               <p className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
                 SNAP ME
               </p>
 
               <input
-                ref={fileInputRef}
+                ref={selfieFileInputRef}
                 type="file"
                 accept="image/*"
                 capture="user"
-                onChange={handlePhotoSelected}
+                onChange={handleSelfieSelected}
                 className="hidden"
               />
 
@@ -513,7 +618,7 @@ export function CastingCallPage() {
                     <button
                       type="button"
                       onClick={handleCaptureFrame}
-                      aria-label="Capture photo"
+                      aria-label="Capture selfie"
                       className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-black text-white ring-2 ring-black ring-offset-2 ring-offset-[#E2E2E2] transition hover:bg-neutral-800 active:scale-[0.95]"
                     >
                       <Camera className="h-4 w-4" strokeWidth={1.6} />
@@ -522,7 +627,7 @@ export function CastingCallPage() {
                       type="button"
                       onClick={() => {
                         stopCamera();
-                        fileInputRef.current?.click();
+                        selfieFileInputRef.current?.click();
                       }}
                       className="cursor-pointer text-[9px] font-medium tracking-[0.22em] text-neutral-600 uppercase underline underline-offset-4 transition hover:text-black"
                     >
@@ -530,12 +635,12 @@ export function CastingCallPage() {
                     </button>
                   </div>
                 </div>
-              ) : !photoPreview ? (
+              ) : !selfiePreview ? (
                 <button
                   type="button"
                   onClick={handleOpenCamera}
                   disabled={cameraStarting}
-                  aria-label="Open camera"
+                  aria-label="Open selfie camera"
                   className="mt-8 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-neutral-800 active:scale-[0.96] disabled:opacity-50"
                 >
                   {cameraStarting ? (
@@ -548,8 +653,8 @@ export function CastingCallPage() {
                 <div className="mt-6 flex flex-col items-center">
                   <div className="h-44 w-44 overflow-hidden bg-white p-1 shadow-sm">
                     <img
-                      src={photoPreview}
-                      alt="Your casting photo preview"
+                      src={selfiePreview}
+                      alt="Your live selfie preview"
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -563,8 +668,8 @@ export function CastingCallPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={handlePhotoContinue}
-                      aria-label="Continue with photo"
+                      onClick={handleSelfieContinue}
+                      aria-label="Continue with selfie"
                       className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-neutral-800 active:scale-[0.96]"
                     >
                       <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
@@ -763,30 +868,72 @@ export function CastingCallPage() {
             );
           })()}
 
-          {/* SCREEN 6: PHONE OR EMAIL */}
-          {step === "contact" && (
+          {/* SCREEN 7: PHONE */}
+          {step === "phone" && (
+            <form
+              onSubmit={handlePhoneContinue}
+              className="flex flex-col items-center"
+              noValidate
+            >
+              <label
+                htmlFor="casting-phone"
+                className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs"
+              >
+                PHONE NUMBER
+              </label>
+              <input
+                ref={phoneInputRef}
+                id="casting-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  if (error) setError(null);
+                }}
+                className="mt-6 h-9 w-56 bg-white px-3 text-center text-xs font-normal tracking-[0.06em] text-black outline-none transition focus:ring-1 focus:ring-black/25"
+              />
+              {error && (
+                <p className="mt-3 text-[9px] font-medium tracking-[0.2em] text-neutral-600 uppercase">
+                  {error}
+                </p>
+              )}
+              <button
+                type="submit"
+                aria-label="Continue"
+                className="mt-5 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-neutral-800 active:scale-[0.96]"
+              >
+                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+              </button>
+            </form>
+          )}
+
+          {/* SCREEN 8: EMAIL */}
+          {step === "email" && (
             <form
               onSubmit={handleFinalSubmit}
               className="flex flex-col items-center"
               noValidate
             >
               <label
-                htmlFor="casting-contact"
+                htmlFor="casting-email"
                 className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs"
               >
-                PHONE OR EMAIL
+                EMAIL
               </label>
               <input
-                ref={contactInputRef}
-                id="casting-contact"
-                type="text"
-                autoComplete="off"
+                ref={emailInputRef}
+                id="casting-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                value={contact}
+                value={email}
                 onChange={(e) => {
-                  setContact(e.target.value);
+                  setEmail(e.target.value);
                   if (error) setError(null);
                 }}
                 className="mt-6 h-9 w-56 bg-white px-3 text-center text-xs font-normal tracking-[0.04em] text-black outline-none transition focus:ring-1 focus:ring-black/25"
@@ -811,7 +958,7 @@ export function CastingCallPage() {
             </form>
           )}
 
-          {/* SCREEN 6: WE'LL BE IN TOUCH */}
+          {/* SCREEN 9: WE'LL BE IN TOUCH */}
           {step === "done" && (
             <div className="flex flex-col items-center">
               <p className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">

@@ -111,47 +111,67 @@ export function isValidInstagramHandle(raw: string): boolean {
   return true;
 }
 
+async function uploadCastingPhoto(
+  file: File | null,
+  fallbackUrl: string,
+  safeHandle: string,
+  suffix: string
+): Promise<string> {
+  if (!file) return fallbackUrl;
+
+  const { blob, dataUrl } = await compressCastingPhoto(file, 900, 0.8);
+  try {
+    const storageRef = ref(
+      storage,
+      `dirty-organics/casting/${Date.now()}-${safeHandle}-${suffix}.jpg`
+    );
+    await uploadBytes(storageRef, blob, { contentType: "image/jpeg" });
+    return await getDownloadURL(storageRef);
+  } catch {
+    // If Firebase Storage rules haven't been added yet for dirty-organics/casting,
+    // keep a compact compressed data URL so the photo still saves cleanly.
+    try {
+      const compact = await compressCastingPhoto(file, 600, 0.72);
+      return compact.dataUrl;
+    } catch {
+      return dataUrl;
+    }
+  }
+}
+
 export async function submitCastingApplication(input: {
   age: number;
   lovesLuxuryFashion: boolean;
   photoFile: File | null;
   photoPreviewUrl?: string;
+  selfieFile?: File | null;
+  selfiePreviewUrl?: string;
   instagram: string;
-  contact: string;
+  phone: string;
+  email: string;
 }): Promise<{ id: string; storageMode: "firebase" | "local" }> {
   const createdAt = new Date().toISOString();
   const normalizedInsta = normalizeInstagramHandle(input.instagram);
-  const trimmedContact = input.contact.trim();
+  const trimmedPhone = input.phone.trim();
+  const trimmedEmail = input.email.trim();
+  const combinedContact = [trimmedPhone, trimmedEmail].filter(Boolean).join(" · ");
+  const safeHandle = normalizedInsta.replace(/[^a-zA-Z0-9_-]/g, "") || "applicant";
 
-  let photoUrl = input.photoPreviewUrl || "";
-
-  if (input.photoFile) {
-    const { blob, dataUrl } = await compressCastingPhoto(input.photoFile, 900, 0.8);
-    photoUrl = dataUrl;
-
-    try {
-      const safeHandle = normalizedInsta.replace(/[^a-zA-Z0-9_-]/g, "") || "applicant";
-      const storageRef = ref(
-        storage,
-        `dirty-organics/casting/${Date.now()}-${safeHandle}.jpg`
-      );
-      await uploadBytes(storageRef, blob, { contentType: "image/jpeg" });
-      photoUrl = await getDownloadURL(storageRef);
-    } catch {
-      // If Firebase Storage rules haven't been added yet for dirty-organics/casting,
-      // keep a compact compressed data URL so the photo still saves cleanly.
-      const compact = await compressCastingPhoto(input.photoFile, 600, 0.72);
-      photoUrl = compact.dataUrl;
-    }
-  }
+  const [photoUrl, selfieUrl] = await Promise.all([
+    uploadCastingPhoto(input.photoFile, input.photoPreviewUrl || "", safeHandle, "upload"),
+    uploadCastingPhoto(input.selfieFile ?? null, input.selfiePreviewUrl || "", safeHandle, "selfie"),
+  ]);
 
   const payload = {
     consented: true,
     age: input.age,
     lovesLuxuryFashion: input.lovesLuxuryFashion,
     photoUrl,
+    ...(selfieUrl ? { selfieUrl } : {}),
     instagram: normalizedInsta,
-    contact: trimmedContact,
+    phone: trimmedPhone,
+    email: trimmedEmail,
+    contact: combinedContact,
     status: "new" as CastingStatus,
     notes: "",
     createdAt,

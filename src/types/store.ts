@@ -220,7 +220,10 @@ export interface CastingApplicant {
   age: number;
   lovesLuxuryFashion: boolean;
   photoUrl: string;
+  selfieUrl?: string;
   instagram: string;
+  phone?: string;
+  email?: string;
   contact?: string;
   status: CastingStatus;
   notes?: string;

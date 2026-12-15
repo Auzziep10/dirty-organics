@@ -67,10 +67,21 @@ export function CastingAdminPanel({
       if (luxuryOnly && !a.lovesLuxuryFashion) return false;
       if (q) {
         const matchesInsta = a.instagram.toLowerCase().includes(q);
+        const matchesPhone = (a.phone || "").toLowerCase().includes(q);
+        const matchesEmail = (a.email || "").toLowerCase().includes(q);
         const matchesContact = (a.contact || "").toLowerCase().includes(q);
         const matchesAge = String(a.age).includes(q);
         const matchesNotes = (a.notes || "").toLowerCase().includes(q);
-        if (!matchesInsta && !matchesContact && !matchesAge && !matchesNotes) return false;
+        if (
+          !matchesInsta &&
+          !matchesPhone &&
+          !matchesEmail &&
+          !matchesContact &&
+          !matchesAge &&
+          !matchesNotes
+        ) {
+          return false;
+        }
       }
       return true;
     });
@@ -164,33 +175,41 @@ export function CastingAdminPanel({
       "Submitted At",
       "Status",
       "Instagram",
-      "Phone / Email",
+      "Phone",
+      "Email",
       "Age",
       "Loves Luxury Fashion",
       "Consented",
       "Notes",
       "Photo URL",
+      "Selfie URL",
     ];
     const escapeCell = (val: string | number | boolean | undefined) => {
       const str = String(val ?? "");
       if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
       return str;
     };
-    const rows = filtered.map((a) =>
-      [
+    const rows = filtered.map((a) => {
+      const fallbackPhone =
+        !a.phone && a.contact && !a.contact.includes("@") ? a.contact : "";
+      const fallbackEmail =
+        !a.email && a.contact && a.contact.includes("@") ? a.contact : "";
+      return [
         a.createdAt ? new Date(a.createdAt).toLocaleString() : "",
         a.status,
         a.instagram,
-        a.contact || "",
+        a.phone || fallbackPhone,
+        a.email || fallbackEmail,
         a.age,
         a.lovesLuxuryFashion ? "Y" : "N",
         a.consented ? "Yes" : "No",
         a.notes || "",
         a.photoUrl?.startsWith("http") ? a.photoUrl : "",
+        a.selfieUrl?.startsWith("http") ? a.selfieUrl : "",
       ]
         .map(escapeCell)
-        .join(",")
-    );
+        .join(",");
+    });
     const csv = [headers.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -304,17 +323,26 @@ export function CastingAdminPanel({
       {drawnApplicant && (
         <div className="flex flex-wrap items-center justify-between gap-4 border border-black bg-neutral-950 p-5 text-white">
           <div className="flex items-center gap-4">
-            {drawnApplicant.photoUrl ? (
-              <img
-                src={drawnApplicant.photoUrl}
-                alt={drawnApplicant.instagram}
-                className="h-16 w-16 rounded object-cover"
-              />
-            ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded bg-neutral-800 text-xs text-neutral-400">
-                NO IMG
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              {drawnApplicant.photoUrl ? (
+                <img
+                  src={drawnApplicant.photoUrl}
+                  alt={drawnApplicant.instagram}
+                  className="h-16 w-16 rounded object-cover"
+                />
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded bg-neutral-800 text-xs text-neutral-400">
+                  NO IMG
+                </div>
+              )}
+              {drawnApplicant.selfieUrl && (
+                <img
+                  src={drawnApplicant.selfieUrl}
+                  alt={`${drawnApplicant.instagram} selfie`}
+                  className="h-16 w-16 rounded object-cover"
+                />
+              )}
+            </div>
             <div>
               <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.2em] text-amber-300 uppercase">
                 <Sparkles className="h-3 w-3" />
@@ -325,7 +353,11 @@ export function CastingAdminPanel({
                 <span className="text-xs font-normal text-neutral-400">
                   · Age {drawnApplicant.age} · Luxury Fashion:{" "}
                   {drawnApplicant.lovesLuxuryFashion ? "Y" : "N"}
-                  {drawnApplicant.contact ? ` · ${drawnApplicant.contact}` : ""}
+                  {drawnApplicant.phone ? ` · ${drawnApplicant.phone}` : ""}
+                  {drawnApplicant.email ? ` · ${drawnApplicant.email}` : ""}
+                  {!drawnApplicant.phone && !drawnApplicant.email && drawnApplicant.contact
+                    ? ` · ${drawnApplicant.contact}`
+                    : ""}
                 </span>
               </p>
             </div>
@@ -447,9 +479,9 @@ export function CastingAdminPanel({
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50 text-[10px] font-semibold tracking-[0.14em] text-neutral-500 uppercase">
-                <th className="px-4 py-3">Photo</th>
+                <th className="px-4 py-3">Photos</th>
                 <th className="px-4 py-3">Instagram</th>
-                <th className="px-4 py-3">Phone / Email</th>
+                <th className="px-4 py-3">Phone &amp; Email</th>
                 <th className="px-4 py-3">Age</th>
                 <th className="px-4 py-3">Luxury</th>
                 <th className="px-4 py-3">Consent</th>
@@ -468,29 +500,49 @@ export function CastingAdminPanel({
                 return (
                   <tr key={applicant.id} className="hover:bg-neutral-50/70">
                     <td className="px-4 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          applicant.photoUrl &&
-                          setLightboxPhoto({
-                            url: applicant.photoUrl,
-                            instagram: applicant.instagram,
-                          })
-                        }
-                        className="block h-11 w-11 overflow-hidden bg-neutral-100"
-                      >
-                        {applicant.photoUrl ? (
-                          <img
-                            src={applicant.photoUrl}
-                            alt={applicant.instagram}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="flex h-full w-full items-center justify-center text-[9px] text-neutral-400">
-                            —
-                          </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            applicant.photoUrl &&
+                            setLightboxPhoto({
+                              url: applicant.photoUrl,
+                              instagram: `${applicant.instagram} · Photo`,
+                            })
+                          }
+                          className="block h-11 w-11 shrink-0 overflow-hidden bg-neutral-100"
+                        >
+                          {applicant.photoUrl ? (
+                            <img
+                              src={applicant.photoUrl}
+                              alt={applicant.instagram}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-full w-full items-center justify-center text-[9px] text-neutral-400">
+                              —
+                            </span>
+                          )}
+                        </button>
+                        {applicant.selfieUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLightboxPhoto({
+                                url: applicant.selfieUrl!,
+                                instagram: `${applicant.instagram} · Selfie`,
+                              })
+                            }
+                            className="block h-11 w-11 shrink-0 overflow-hidden bg-neutral-100"
+                          >
+                            <img
+                              src={applicant.selfieUrl}
+                              alt={`${applicant.instagram} selfie`}
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
                         )}
-                      </button>
+                      </div>
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-black whitespace-nowrap">
                       <a
@@ -504,7 +556,26 @@ export function CastingAdminPanel({
                       </a>
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap">
-                      {applicant.contact ? (
+                      {applicant.phone || applicant.email ? (
+                        <div className="space-y-0.5">
+                          {applicant.phone && (
+                            <a
+                              href={`tel:${applicant.phone.replace(/[^+\d]/g, "")}`}
+                              className="block text-neutral-700 hover:text-black hover:underline"
+                            >
+                              {applicant.phone}
+                            </a>
+                          )}
+                          {applicant.email && (
+                            <a
+                              href={`mailto:${applicant.email}`}
+                              className="block text-[11px] text-neutral-500 hover:text-black hover:underline"
+                            >
+                              {applicant.email}
+                            </a>
+                          )}
+                        </div>
+                      ) : applicant.contact ? (
                         <a
                           href={contactHref(applicant.contact)}
                           className="text-neutral-700 hover:text-black hover:underline"
@@ -603,42 +674,104 @@ export function CastingAdminPanel({
                 key={applicant.id}
                 className="flex flex-col border border-neutral-200 bg-white p-4"
               >
-                {/* Portrait */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    applicant.photoUrl &&
-                    setLightboxPhoto({
-                      url: applicant.photoUrl,
-                      instagram: applicant.instagram,
-                    })
-                  }
-                  className="group relative aspect-[3/4] w-full overflow-hidden bg-neutral-100 text-left"
-                >
-                  {applicant.photoUrl ? (
-                    <img
-                      src={applicant.photoUrl}
-                      alt={applicant.instagram}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[11px] tracking-[0.16em] text-neutral-400 uppercase">
-                      No Photo
-                    </div>
-                  )}
-                  <span
-                    className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase ${
-                      STATUS_BADGE[applicant.status]
-                    }`}
-                  >
-                    {applicant.status}
-                  </span>
-                  {applicant.source === "local" && (
-                    <span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[9px] font-medium tracking-[0.12em] text-white uppercase">
-                      Local Preview
+                {/* Portraits: Uploaded Photo + Live Selfie */}
+                {applicant.selfieUrl ? (
+                  <div className="relative grid aspect-[4/3] w-full grid-cols-2 gap-1 bg-neutral-100">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applicant.photoUrl &&
+                        setLightboxPhoto({
+                          url: applicant.photoUrl,
+                          instagram: `${applicant.instagram} · Photo`,
+                        })
+                      }
+                      className="group relative h-full w-full overflow-hidden bg-neutral-100 text-left"
+                    >
+                      {applicant.photoUrl ? (
+                        <img
+                          src={applicant.photoUrl}
+                          alt={`${applicant.instagram} photo`}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[10px] tracking-[0.14em] text-neutral-400 uppercase">
+                          No Photo
+                        </div>
+                      )}
+                      <span className="absolute bottom-1.5 left-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[8px] font-semibold tracking-[0.14em] text-white uppercase">
+                        Photo
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxPhoto({
+                          url: applicant.selfieUrl!,
+                          instagram: `${applicant.instagram} · Selfie`,
+                        })
+                      }
+                      className="group relative h-full w-full overflow-hidden bg-neutral-100 text-left"
+                    >
+                      <img
+                        src={applicant.selfieUrl}
+                        alt={`${applicant.instagram} selfie`}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute bottom-1.5 left-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[8px] font-semibold tracking-[0.14em] text-white uppercase">
+                        Selfie
+                      </span>
+                    </button>
+                    <span
+                      className={`pointer-events-none absolute top-2 right-2 rounded-full px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase ${
+                        STATUS_BADGE[applicant.status]
+                      }`}
+                    >
+                      {applicant.status}
                     </span>
-                  )}
-                </button>
+                    {applicant.source === "local" && (
+                      <span className="pointer-events-none absolute top-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[9px] font-medium tracking-[0.12em] text-white uppercase">
+                        Local Preview
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      applicant.photoUrl &&
+                      setLightboxPhoto({
+                        url: applicant.photoUrl,
+                        instagram: applicant.instagram,
+                      })
+                    }
+                    className="group relative aspect-[3/4] w-full overflow-hidden bg-neutral-100 text-left"
+                  >
+                    {applicant.photoUrl ? (
+                      <img
+                        src={applicant.photoUrl}
+                        alt={applicant.instagram}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[11px] tracking-[0.16em] text-neutral-400 uppercase">
+                        No Photo
+                      </div>
+                    )}
+                    <span
+                      className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase ${
+                        STATUS_BADGE[applicant.status]
+                      }`}
+                    >
+                      {applicant.status}
+                    </span>
+                    {applicant.source === "local" && (
+                      <span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[9px] font-medium tracking-[0.12em] text-white uppercase">
+                        Local Preview
+                      </span>
+                    )}
+                  </button>
+                )}
 
                 {/* Metadata */}
                 <div className="mt-3 flex items-start justify-between gap-2">
@@ -652,13 +785,34 @@ export function CastingAdminPanel({
                       {applicant.instagram}
                       <ExternalLink className="h-3 w-3 text-neutral-400" />
                     </a>
-                    {applicant.contact && (
-                      <a
-                        href={contactHref(applicant.contact)}
-                        className="mt-0.5 block truncate text-[11px] text-neutral-600 hover:text-black hover:underline"
-                      >
-                        {applicant.contact}
-                      </a>
+                    {applicant.phone || applicant.email ? (
+                      <div className="mt-0.5 space-y-0.5">
+                        {applicant.phone && (
+                          <a
+                            href={`tel:${applicant.phone.replace(/[^+\d]/g, "")}`}
+                            className="block truncate text-[11px] text-neutral-600 hover:text-black hover:underline"
+                          >
+                            {applicant.phone}
+                          </a>
+                        )}
+                        {applicant.email && (
+                          <a
+                            href={`mailto:${applicant.email}`}
+                            className="block truncate text-[11px] text-neutral-500 hover:text-black hover:underline"
+                          >
+                            {applicant.email}
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      applicant.contact && (
+                        <a
+                          href={contactHref(applicant.contact)}
+                          className="mt-0.5 block truncate text-[11px] text-neutral-600 hover:text-black hover:underline"
+                        >
+                          {applicant.contact}
+                        </a>
+                      )
                     )}
                   </div>
                   <span className="shrink-0 text-[11px] font-medium text-neutral-500">
