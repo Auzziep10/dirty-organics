@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BadgeCheck, Camera, ChevronRight, Loader2, Upload } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Camera, ChevronRight, Loader2, Upload, X } from "lucide-react";
 import {
   extractInstagramUsername,
   isValidInstagramHandle,
@@ -72,6 +72,8 @@ function DebossedEmblem() {
 
 export function CastingCallPage() {
   const [step, setStep] = useState<CastingStep>("consent");
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [consentModalOpen, setConsentModalOpen] = useState(false);
   const [age, setAge] = useState("");
   const [lovesLuxuryFashion, setLovesLuxuryFashion] = useState<boolean | null>(
     null
@@ -313,6 +315,7 @@ export function CastingCallPage() {
   };
 
   const handleConsent = () => {
+    if (!consentChecked) return;
     setError(null);
     setStep("age");
   };
@@ -441,10 +444,37 @@ export function CastingCallPage() {
               <h1 className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
                 LUXURY BRAND CASTING CALL
               </h1>
+
+              <div className="mt-6 flex items-center justify-center gap-2 text-left">
+                <input
+                  id="casting-consent-checkbox"
+                  type="checkbox"
+                  checked={consentChecked}
+                  onChange={(e) => setConsentChecked(e.target.checked)}
+                  className="h-3.5 w-3.5 shrink-0 cursor-pointer accent-black"
+                />
+                <span className="text-[9px] font-normal tracking-[0.16em] text-[#333333] uppercase">
+                  <label
+                    htmlFor="casting-consent-checkbox"
+                    className="cursor-pointer select-none"
+                  >
+                    I HAVE READ THE{" "}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setConsentModalOpen(true)}
+                    className="cursor-pointer font-medium text-black underline underline-offset-4 transition hover:text-neutral-600"
+                  >
+                    CONSENT FORM
+                  </button>
+                </span>
+              </div>
+
               <button
                 type="button"
+                disabled={!consentChecked}
                 onClick={handleConsent}
-                className="mt-7 inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-black px-8 text-[9px] font-medium tracking-[0.24em] text-white uppercase transition hover:bg-neutral-800 active:scale-[0.98]"
+                className="mt-6 inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-black px-8 text-[9px] font-medium tracking-[0.24em] text-white uppercase transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-black disabled:active:scale-100"
               >
                 I CONSENT
               </button>
@@ -968,6 +998,131 @@ export function CastingCallPage() {
           )}
         </div>
       </div>
+
+      {/* CASTING CALL CONSENT FORM MODAL */}
+      {consentModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="casting-consent-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-5 py-8 backdrop-blur-[2px]"
+          onClick={() => setConsentModalOpen(false)}
+        >
+          <div
+            className="flex max-h-[82dvh] w-full max-w-md flex-col bg-[#F5F5F5] text-left text-[#1A1A1A] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-black/10 px-6 py-4">
+              <h2
+                id="casting-consent-title"
+                className="text-[10px] font-medium tracking-[0.26em] text-black uppercase"
+              >
+                CASTING CALL CONSENT &amp; RELEASE
+              </h2>
+              <button
+                type="button"
+                onClick={() => setConsentModalOpen(false)}
+                aria-label="Close consent form"
+                className="cursor-pointer p-1 text-neutral-500 transition hover:text-black"
+              >
+                <X className="h-4 w-4" strokeWidth={1.6} />
+              </button>
+            </div>
+
+            <div className="space-y-4 overflow-y-auto px-6 py-5 text-[11px] leading-relaxed text-neutral-700">
+              <p>
+                By submitting an application to this private luxury brand
+                casting call (&ldquo;Casting&rdquo;), you voluntarily agree to
+                the following terms:
+              </p>
+
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.18em] text-black uppercase">
+                  1. Voluntary Submission &amp; Eligibility
+                </p>
+                <p className="mt-1">
+                  You confirm that all information you provide—including your
+                  age, uploaded photograph, live selfie, Instagram handle, phone
+                  number, and email address—is accurate and belongs to you. If
+                  you are under 18 years of age, you confirm you have the
+                  permission of a parent or legal guardian to apply.
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.18em] text-black uppercase">
+                  2. Use of Photos &amp; Casting Materials
+                </p>
+                <p className="mt-1">
+                  You grant the casting directors, creative team, and production
+                  partners permission to store, review, and internally share
+                  your submitted photographs, selfie, and public social media
+                  profile strictly for casting evaluation, talent selection, and
+                  production planning. Any commercial campaign photography,
+                  video, or public usage if you are selected will be governed by
+                  a separate talent release agreement prior to filming or
+                  shooting.
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.18em] text-black uppercase">
+                  3. No Guarantee of Selection
+                </p>
+                <p className="mt-1">
+                  Submitting an application does not guarantee selection,
+                  callback, booking, or compensation. All casting decisions are
+                  made at the sole discretion of the production team.
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.18em] text-black uppercase">
+                  4. Confidentiality
+                </p>
+                <p className="mt-1">
+                  You agree to treat any non-public campaign details, shoot
+                  dates, locations, or brand information shared with you during
+                  the casting or callback process as strictly confidential.
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.18em] text-black uppercase">
+                  5. Contact &amp; Data Privacy
+                </p>
+                <p className="mt-1">
+                  You consent to being contacted by the casting team via phone,
+                  SMS, email, or Instagram regarding your application,
+                  callbacks, or scheduling. Your personal details will not be
+                  sold to third parties, and you may request removal of your
+                  submission at any time.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-black/10 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setConsentModalOpen(false)}
+                className="cursor-pointer text-[9px] font-medium tracking-[0.22em] text-neutral-500 uppercase transition hover:text-black"
+              >
+                CLOSE
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConsentChecked(true);
+                  setConsentModalOpen(false);
+                }}
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-black px-6 text-[9px] font-medium tracking-[0.22em] text-white uppercase transition hover:bg-neutral-800 active:scale-[0.98]"
+              >
+                I AGREE
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
