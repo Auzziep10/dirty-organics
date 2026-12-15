@@ -77,6 +77,7 @@ In your Vercel project's **Settings → Environment Variables** (or local `.env.
 - `STRIPE_SECRET_KEY` — Stripe secret key (`sk_live_...` or `sk_test_...`)
 - `EASYPOST_PROD_KEY` — EasyPost production API key (`EZAK...`)
 - `EASYPOST_TEST_KEY` — EasyPost test API key (`EZTK...`)
+- `HIKERAPI_KEY` *(optional, recommended)* or `ENSEMBLEDATA_TOKEN` *(optional)* — Enables live Instagram handle autocomplete dropdown on the Casting Call `INSTA` step (`/api/instagram/search`). Set either one in Vercel Environment Variables and redeploy.
 
 ## 4. Separate Domain / URL for the Standalone Casting Call
 

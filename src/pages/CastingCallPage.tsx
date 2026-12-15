@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Camera, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Camera, ChevronRight, Loader2 } from "lucide-react";
 import {
   extractInstagramUsername,
   isValidInstagramHandle,
   normalizeInstagramHandle,
   submitCastingApplication,
 } from "../lib/castingService";
+
+interface InstagramSuggestion {
+  username: string;
+  fullName: string;
+  profilePicUrl: string;
+  isVerified: boolean;
+}
 
 type CastingStep =
   | "consent"
@@ -69,6 +76,18 @@ export function CastingCallPage() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(false);
   const [instagram, setInstagram] = useState("");
+  const [instaSuggestions, setInstaSuggestions] = useState<InstagramSuggestion[]>(
+    []
+  );
+  const [instaSearching, setInstaSearching] = useState(false);
+  const [instaDropdownOpen, setInstaDropdownOpen] = useState(false);
+  const [instaActiveIndex, setInstaActiveIndex] = useState(-1);
+  const [instaPickedHandle, setInstaPickedHandle] = useState<string | null>(
+    null
+  );
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>(
+    {}
+  );
   const [contact, setContact] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -78,6 +97,7 @@ export function CastingCallPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const ageInputRef = useRef<HTMLInputElement | null>(null);
   const instaInputRef = useRef<HTMLInputElement | null>(null);
+  const instaBoxRef = useRef<HTMLDivElement | null>(null);
   const contactInputRef = useRef<HTMLInputElement | null>(null);
 
   const stopCamera = () => {
@@ -121,6 +141,75 @@ export function CastingCallPage() {
       stopCamera();
     };
   }, []);
+
+  // Debounced live Instagram handle autocomplete via /api/instagram/search
+  useEffect(() => {
+    if (step !== "insta") return;
+    const q = extractInstagramUsername(instagram);
+    if (q.length < 2 || (instaPickedHandle && q.toLowerCase() === instaPickedHandle.toLowerCase())) {
+      setInstaSuggestions([]);
+      setInstaDropdownOpen(false);
+      setInstaSearching(false);
+      setInstaActiveIndex(-1);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setInstaSearching(true);
+      try {
+        const res = await fetch(
+          `/api/instagram/search?q=${encodeURIComponent(q)}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error("Search unavailable");
+        const data = (await res.json()) as {
+          configured?: boolean;
+          users?: InstagramSuggestion[];
+        };
+        const list = Array.isArray(data.users) ? data.users : [];
+        setInstaSuggestions(list);
+        setInstaDropdownOpen(list.length > 0);
+        setInstaActiveIndex(-1);
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError") {
+          setInstaSuggestions([]);
+          setInstaDropdownOpen(false);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setInstaSearching(false);
+        }
+      }
+    }, 320);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [instagram, step, instaPickedHandle]);
+
+  // Close autocomplete dropdown when clicking outside
+  useEffect(() => {
+    if (!instaDropdownOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (instaBoxRef.current && !instaBoxRef.current.contains(e.target as Node)) {
+        setInstaDropdownOpen(false);
+      }
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => window.removeEventListener("pointerdown", onPointerDown);
+  }, [instaDropdownOpen]);
+
+  const handleSelectInstaSuggestion = (user: InstagramSuggestion) => {
+    setInstagram(user.username);
+    setInstaPickedHandle(user.username);
+    setInstaSuggestions([]);
+    setInstaDropdownOpen(false);
+    setInstaActiveIndex(-1);
+    setError(null);
+    instaInputRef.current?.focus();
+  };
 
   // Attach active MediaStream once the <video> element mounts
   useEffect(() => {
@@ -508,43 +597,146 @@ export function CastingCallPage() {
                 >
                   INSTA
                 </label>
-                <div className="relative mt-6 flex h-9 w-48 items-center bg-white transition focus-within:ring-1 focus-within:ring-black/25">
-                  <span
-                    className="pointer-events-none select-none pl-3 text-xs font-normal text-neutral-400"
-                    aria-hidden="true"
-                  >
-                    @
-                  </span>
-                  <input
-                    ref={instaInputRef}
-                    id="casting-insta"
-                    type="text"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    maxLength={120}
-                    placeholder="username"
-                    value={instagram}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      // If user pastes a full Instagram URL, extract just the username
-                      const looksLikeUrl =
-                        /(?:instagram\.com|instagr\.am)\//i.test(raw);
-                      const cleaned = (
-                        looksLikeUrl
-                          ? extractInstagramUsername(raw)
-                          : raw.replace(/^@+/, "")
-                      )
-                        .replace(/[^a-zA-Z0-9._]/g, "")
-                        .slice(0, 30);
-                      setInstagram(cleaned);
-                      if (error) setError(null);
-                    }}
-                    className="h-full w-full bg-transparent pr-3 pl-1 text-left text-xs font-normal tracking-[0.06em] text-black placeholder:text-neutral-300 outline-none"
-                  />
+                <div ref={instaBoxRef} className="relative mt-6 w-56">
+                  <div className="flex h-9 w-full items-center bg-white transition focus-within:ring-1 focus-within:ring-black/25">
+                    <span
+                      className="pointer-events-none select-none pl-3 text-xs font-normal text-neutral-400"
+                      aria-hidden="true"
+                    >
+                      @
+                    </span>
+                    <input
+                      ref={instaInputRef}
+                      id="casting-insta"
+                      type="text"
+                      role="combobox"
+                      aria-expanded={instaDropdownOpen && instaSuggestions.length > 0}
+                      aria-autocomplete="list"
+                      aria-controls="insta-suggestions-list"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      maxLength={120}
+                      placeholder="username"
+                      value={instagram}
+                      onFocus={() => {
+                        if (instaSuggestions.length > 0) {
+                          setInstaDropdownOpen(true);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (!instaDropdownOpen || instaSuggestions.length === 0) return;
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setInstaActiveIndex((prev) =>
+                            prev < instaSuggestions.length - 1 ? prev + 1 : 0
+                          );
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setInstaActiveIndex((prev) =>
+                            prev > 0 ? prev - 1 : instaSuggestions.length - 1
+                          );
+                        } else if (e.key === "Escape") {
+                          e.preventDefault();
+                          setInstaDropdownOpen(false);
+                        } else if (e.key === "Enter" && instaActiveIndex >= 0) {
+                          e.preventDefault();
+                          handleSelectInstaSuggestion(instaSuggestions[instaActiveIndex]);
+                        }
+                      }}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        // If user pastes a full Instagram URL, extract just the username
+                        const looksLikeUrl =
+                          /(?:instagram\.com|instagr\.am)\//i.test(raw);
+                        const cleaned = (
+                          looksLikeUrl
+                            ? extractInstagramUsername(raw)
+                            : raw.replace(/^@+/, "")
+                        )
+                          .replace(/[^a-zA-Z0-9._]/g, "")
+                          .slice(0, 30);
+                        setInstagram(cleaned);
+                        setInstaPickedHandle(null);
+                        if (error) setError(null);
+                      }}
+                      className="h-full w-full bg-transparent pr-2 pl-1 text-left text-xs font-normal tracking-[0.06em] text-black placeholder:text-neutral-300 outline-none"
+                    />
+                    {instaSearching && (
+                      <Loader2
+                        className="mr-2.5 h-3 w-3 shrink-0 animate-spin text-neutral-400"
+                        strokeWidth={1.8}
+                      />
+                    )}
+                  </div>
+
+                  {instaDropdownOpen && instaSuggestions.length > 0 && (
+                    <ul
+                      id="insta-suggestions-list"
+                      role="listbox"
+                      className="absolute top-full right-0 left-0 z-20 mt-1 max-h-60 overflow-y-auto border border-black/10 bg-white text-left shadow-md"
+                    >
+                      {instaSuggestions.map((u, idx) => {
+                        const isActive = idx === instaActiveIndex;
+                        const showImg =
+                          Boolean(u.profilePicUrl) && !brokenAvatars[u.username];
+                        return (
+                          <li key={u.username} role="option" aria-selected={isActive}>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                handleSelectInstaSuggestion(u);
+                              }}
+                              onMouseEnter={() => setInstaActiveIndex(idx)}
+                              className={`flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition ${
+                                isActive ? "bg-neutral-100" : "hover:bg-neutral-50"
+                              }`}
+                            >
+                              {showImg ? (
+                                <img
+                                  src={u.profilePicUrl}
+                                  alt=""
+                                  onError={() =>
+                                    setBrokenAvatars((prev) => ({
+                                      ...prev,
+                                      [u.username]: true,
+                                    }))
+                                  }
+                                  className="h-7 w-7 shrink-0 rounded-full bg-neutral-100 object-cover"
+                                />
+                              ) : (
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[10px] font-medium text-neutral-600 uppercase">
+                                  {u.username.charAt(0)}
+                                </span>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1">
+                                  <span className="truncate text-[11px] font-medium tracking-[0.03em] text-black">
+                                    @{u.username}
+                                  </span>
+                                  {u.isVerified && (
+                                    <BadgeCheck
+                                      className="h-3 w-3 shrink-0 text-neutral-600"
+                                      strokeWidth={2}
+                                    />
+                                  )}
+                                </div>
+                                {u.fullName && (
+                                  <p className="truncate text-[10px] text-neutral-500">
+                                    {u.fullName}
+                                  </p>
+                                )}
+                              </div>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
-                {canVerify && !error && (
+                {canVerify && !error && !instaDropdownOpen && (
                   <a
                     href={`https://www.instagram.com/${encodeURIComponent(cleanUsername)}/`}
                     target="_blank"
