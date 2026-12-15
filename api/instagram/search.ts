@@ -93,6 +93,64 @@ async function searchWithRapidApi(
   debugInfo?: unknown;
 }> {
   const encoded = encodeURIComponent(query);
+
+  // Instagram Scraper Stable API (RockSolid APIs): POST /search_ig.php with multipart FormData
+  if (!pathTemplate && host.includes('instagram-scraper-stable-api')) {
+    const url = `https://${host}/search_ig.php`;
+    try {
+      const form = new FormData();
+      form.append('search_query', query);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'x-rapidapi-key': apiKey,
+          'x-rapidapi-host': host,
+          accept: 'application/json',
+        },
+        body: form,
+      });
+      const text = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+      const debugInfo = {
+        host,
+        path: 'POST /search_ig.php',
+        status: res.status,
+        keys: data && typeof data === 'object' ? Object.keys(data) : null,
+        snippet: text.slice(0, 300),
+      };
+      const msg =
+        data && typeof data === 'object'
+          ? data.message || data.error || data.detail
+          : undefined;
+      if (!res.ok) {
+        return {
+          users: [],
+          upstreamStatus: res.status,
+          upstreamMessage: typeof msg === 'string' ? msg : undefined,
+          debugInfo,
+        };
+      }
+      const users = normalizeUsers(extractRawUserList(data));
+      return {
+        users,
+        upstreamStatus: res.status,
+        upstreamMessage: users.length === 0 && typeof msg === 'string' ? msg : undefined,
+        debugInfo,
+      };
+    } catch (err: any) {
+      return {
+        users: [],
+        upstreamStatus: 502,
+        upstreamMessage: err?.message || 'Fetch failed',
+      };
+    }
+  }
+
   const paths = pathTemplate
     ? [pathTemplate.replace(/\{q\}/gi, encoded)]
     : host.includes('instagram-looter')
@@ -231,7 +289,7 @@ export default async function handler(req: Request) {
 
   const rapidApiKey = process.env.RAPIDAPI_KEY?.trim();
   const rapidApiHost =
-    process.env.RAPIDAPI_HOST?.trim() || 'instagram-looter2.p.rapidapi.com';
+    process.env.RAPIDAPI_HOST?.trim() || 'instagram-scraper-stable-api.p.rapidapi.com';
   const rapidApiPath = process.env.RAPIDAPI_SEARCH_PATH?.trim();
   const hikerKey = process.env.HIKERAPI_KEY?.trim();
   const ensembleToken = process.env.ENSEMBLEDATA_TOKEN?.trim();
