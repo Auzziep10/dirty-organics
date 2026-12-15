@@ -670,8 +670,11 @@ export function CastingCallPage() {
               />
 
               {cameraOpen ? (
-                <div className="mt-4 flex flex-col items-center sm:mt-6">
-                  <div className="relative h-44 w-44 overflow-hidden bg-black p-1 shadow-sm sm:h-64 sm:w-64">
+                <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#E2E2E2] px-6">
+                  <p className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
+                    SNAP ME
+                  </p>
+                  <div className="relative mt-6 h-64 w-64 overflow-hidden bg-black p-1 shadow-sm sm:h-72 sm:w-72">
                     <video
                       ref={videoRef}
                       autoPlay
@@ -680,7 +683,7 @@ export function CastingCallPage() {
                       className="h-full w-full -scale-x-100 object-cover"
                     />
                   </div>
-                  <div className="mt-4 flex items-center gap-5 sm:mt-5">
+                  <div className="mt-6 flex items-center gap-6">
                     <button
                       type="button"
                       onClick={stopCamera}
