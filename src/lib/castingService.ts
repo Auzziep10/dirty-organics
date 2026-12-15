@@ -81,14 +81,34 @@ export async function compressCastingPhoto(
   }
 }
 
-export function normalizeInstagramHandle(raw: string): string {
+export function extractInstagramUsername(raw: string): string {
   const trimmed = raw.trim();
-  const stripped = trimmed
-    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+  return trimmed
+    .replace(/^(?:https?:\/\/)?(?:www\.)?(?:instagram\.com|instagr\.am)\//i, "")
+    .replace(/[/?#].*$/, "")
     .replace(/^@+/, "")
-    .replace(/\/.*$/, "")
+    .replace(/\s+/g, "")
     .trim();
-  return stripped ? `@${stripped}` : "";
+}
+
+export function normalizeInstagramHandle(raw: string): string {
+  const username = extractInstagramUsername(raw);
+  return username ? `@${username}` : "";
+}
+
+/**
+ * Enforces Instagram's username rules:
+ * 1–30 chars, only letters/numbers/periods/underscores,
+ * cannot start or end with a period or contain consecutive periods.
+ */
+export function isValidInstagramHandle(raw: string): boolean {
+  const username = extractInstagramUsername(raw);
+  if (!username || username.length > 30) return false;
+  if (!/^[a-zA-Z0-9._]+$/.test(username)) return false;
+  if (username.startsWith(".") || username.endsWith(".") || username.includes("..")) {
+    return false;
+  }
+  return true;
 }
 
 export async function submitCastingApplication(input: {

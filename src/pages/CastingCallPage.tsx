@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowUpRight, Camera, ChevronRight, Loader2 } from "lucide-react";
 import {
+  extractInstagramUsername,
+  isValidInstagramHandle,
   normalizeInstagramHandle,
   submitCastingApplication,
 } from "../lib/castingService";
@@ -253,11 +255,16 @@ export function CastingCallPage() {
 
   const handleInstaContinue = (e: React.FormEvent) => {
     e.preventDefault();
-    const normalized = normalizeInstagramHandle(instagram);
-    if (!normalized) {
+    const username = extractInstagramUsername(instagram);
+    if (!username) {
       setError("ENTER YOUR INSTAGRAM HANDLE");
       return;
     }
+    if (!isValidInstagramHandle(username)) {
+      setError("ENTER A VALID INSTAGRAM HANDLE");
+      return;
+    }
+    setInstagram(username);
     setError(null);
     setStep("contact");
   };
@@ -486,47 +493,83 @@ export function CastingCallPage() {
           )}
 
           {/* SCREEN 5: INSTA */}
-          {step === "insta" && (
-            <form
-              onSubmit={handleInstaContinue}
-              className="flex flex-col items-center"
-              noValidate
-            >
-              <label
-                htmlFor="casting-insta"
-                className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs"
+          {step === "insta" && (() => {
+            const cleanUsername = extractInstagramUsername(instagram);
+            const canVerify = isValidInstagramHandle(cleanUsername);
+            return (
+              <form
+                onSubmit={handleInstaContinue}
+                className="flex flex-col items-center"
+                noValidate
               >
-                INSTA
-              </label>
-              <input
-                ref={instaInputRef}
-                id="casting-insta"
-                type="text"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={instagram}
-                onChange={(e) => {
-                  setInstagram(e.target.value);
-                  if (error) setError(null);
-                }}
-                className="mt-6 h-9 w-40 bg-white px-3 text-center text-xs font-normal tracking-[0.06em] text-black outline-none transition focus:ring-1 focus:ring-black/25"
-              />
-              {error && (
-                <p className="mt-3 text-[9px] font-medium tracking-[0.2em] text-neutral-600 uppercase">
-                  {error}
-                </p>
-              )}
-              <button
-                type="submit"
-                aria-label="Continue"
-                className="mt-5 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-neutral-800 active:scale-[0.96]"
-              >
-                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
-              </button>
-            </form>
-          )}
+                <label
+                  htmlFor="casting-insta"
+                  className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs"
+                >
+                  INSTA
+                </label>
+                <div className="relative mt-6 flex h-9 w-48 items-center bg-white transition focus-within:ring-1 focus-within:ring-black/25">
+                  <span
+                    className="pointer-events-none select-none pl-3 text-xs font-normal text-neutral-400"
+                    aria-hidden="true"
+                  >
+                    @
+                  </span>
+                  <input
+                    ref={instaInputRef}
+                    id="casting-insta"
+                    type="text"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    maxLength={120}
+                    placeholder="username"
+                    value={instagram}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      // If user pastes a full Instagram URL, extract just the username
+                      const looksLikeUrl =
+                        /(?:instagram\.com|instagr\.am)\//i.test(raw);
+                      const cleaned = (
+                        looksLikeUrl
+                          ? extractInstagramUsername(raw)
+                          : raw.replace(/^@+/, "")
+                      )
+                        .replace(/[^a-zA-Z0-9._]/g, "")
+                        .slice(0, 30);
+                      setInstagram(cleaned);
+                      if (error) setError(null);
+                    }}
+                    className="h-full w-full bg-transparent pr-3 pl-1 text-left text-xs font-normal tracking-[0.06em] text-black placeholder:text-neutral-300 outline-none"
+                  />
+                </div>
+                {canVerify && !error && (
+                  <a
+                    href={`https://www.instagram.com/${encodeURIComponent(cleanUsername)}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2.5 inline-flex items-center gap-0.5 text-[9px] font-medium tracking-[0.18em] text-neutral-500 uppercase transition hover:text-black"
+                  >
+                    <span>CONFIRM @{cleanUsername}</span>
+                    <ArrowUpRight className="h-2.5 w-2.5" strokeWidth={1.8} />
+                  </a>
+                )}
+                {error && (
+                  <p className="mt-3 text-[9px] font-medium tracking-[0.2em] text-neutral-600 uppercase">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  aria-label="Continue"
+                  className="mt-5 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-neutral-800 active:scale-[0.96]"
+                >
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+                </button>
+              </form>
+            );
+          })()}
 
           {/* SCREEN 6: PHONE OR EMAIL */}
           {step === "contact" && (
