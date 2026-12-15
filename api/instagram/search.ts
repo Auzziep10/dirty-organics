@@ -61,44 +61,72 @@ function normalizeUsers(rawList: unknown[]): NormalizedUser[] {
   return results;
 }
 
-async function searchWithHikerApi(query: string, apiKey: string): Promise<NormalizedUser[]> {
-  const url = `https://api.hikerapi.com/v2/fbsearch/accounts?query=${encodeURIComponent(query)}`;
-  const res = await fetch(url, {
-    headers: {
-      'x-access-key': apiKey,
-      accept: 'application/json',
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`HikerAPI error (${res.status})`);
+function extractRawUserList(data: any): unknown[] {
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== 'object') return [];
+  const candidates = [
+    data.list,
+    data.users,
+    data.items,
+    data.response?.list,
+    data.response?.users,
+    data.response?.items,
+    data.data?.users,
+    data.data?.list,
+  ];
+  for (const c of candidates) {
+    if (Array.isArray(c) && c.length > 0) return c;
   }
-  const data: any = await res.json();
-  const list = Array.isArray(data?.list)
-    ? data.list
-    : Array.isArray(data?.users)
-      ? data.users
-      : Array.isArray(data)
-        ? data
-        : [];
-  return normalizeUsers(list);
+  return [];
 }
 
-async function searchWithEnsembleData(query: string, token: string): Promise<NormalizedUser[]> {
+async function searchWithHikerApi(
+  query: string,
+  apiKey: string
+): Promise<{ users: NormalizedUser[]; upstreamStatus?: number }> {
+  const endpoints = [
+    `https://api.instagrapi.com/v1/search/users?query=${encodeURIComponent(query)}`,
+    `https://api.hikerapi.com/v2/fbsearch/accounts?query=${encodeURIComponent(query)}`,
+  ];
+
+  let lastStatus = 200;
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'x-access-key': apiKey,
+          accept: 'application/json',
+        },
+      });
+      lastStatus = res.status;
+      if (!res.ok) continue;
+      const data: any = await res.json();
+      const users = normalizeUsers(extractRawUserList(data));
+      if (users.length > 0) {
+        return { users, upstreamStatus: res.status };
+      }
+    } catch {
+      // Try next endpoint
+    }
+  }
+
+  return { users: [], upstreamStatus: lastStatus };
+}
+
+async function searchWithEnsembleData(
+  query: string,
+  token: string
+): Promise<{ users: NormalizedUser[]; upstreamStatus?: number }> {
   const params = new URLSearchParams({ text: query, token });
   const url = `https://ensembledata.com/apis/instagram/search?${params.toString()}`;
   const res = await fetch(url, {
     headers: { accept: 'application/json' },
   });
   if (!res.ok) {
-    throw new Error(`EnsembleData error (${res.status})`);
+    return { users: [], upstreamStatus: res.status };
   }
   const data: any = await res.json();
-  const list = Array.isArray(data?.data?.users)
-    ? data.data.users
-    : Array.isArray(data?.users)
-      ? data.users
-      : [];
-  return normalizeUsers(list);
+  return { users: normalizeUsers(extractRawUserList(data)), upstreamStatus: res.status };
 }
 
 /**
@@ -129,11 +157,21 @@ export default async function handler(req: Request) {
   }
 
   try {
-    const users = hikerKey
+    const result = hikerKey
       ? await searchWithHikerApi(rawQuery, hikerKey)
       : await searchWithEnsembleData(rawQuery, ensembleToken!);
 
-    return json({ configured: true, users }, 200, 300);
+    return json(
+      {
+        configured: true,
+        users: result.users,
+        ...(result.users.length === 0 && result.upstreamStatus && result.upstreamStatus !== 200
+          ? { upstreamStatus: result.upstreamStatus }
+          : {}),
+      },
+      200,
+      result.users.length > 0 ? 300 : 0
+    );
   } catch (err: any) {
     console.error('Instagram search error:', err);
     return json({ configured: true, users: [] }, 200);
