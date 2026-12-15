@@ -127,7 +127,7 @@ export function CastingCallPage() {
   // Keep browser tab neutral so talent don't see Dirty Organics branding
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = "LUXURY BRAND CASTING CALL";
+    document.title = "LUXURY FASHION CASTING CALL";
     return () => {
       document.title = prevTitle;
     };
@@ -442,7 +442,7 @@ export function CastingCallPage() {
           {step === "consent" && (
             <div className="flex flex-col items-center">
               <h1 className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
-                LUXURY BRAND CASTING CALL
+                LUXURY FASHION CASTING CALL
               </h1>
 
               <div className="mt-6 flex items-center justify-center gap-2 text-left">
@@ -1031,7 +1031,7 @@ export function CastingCallPage() {
 
             <div className="space-y-4 overflow-y-auto px-6 py-5 text-[11px] leading-relaxed text-neutral-700">
               <p>
-                By submitting an application to this private luxury brand
+                By submitting an application to this private luxury fashion
                 casting call (&ldquo;Casting&rdquo;), you voluntarily agree to
                 the following terms:
               </p>

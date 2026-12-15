@@ -8,13 +8,13 @@ const isCastingOnlyBuild = process.env.VITE_CASTING_ONLY === 'true';
 
 function toStealthCastingHtml(html: string): string {
   const stealthMeta = [
-    '<title>LUXURY BRAND CASTING CALL</title>',
+    '<title>LUXURY FASHION CASTING CALL</title>',
     '    <meta name="description" content="Private casting call application." />',
-    '    <meta property="og:title" content="LUXURY BRAND CASTING CALL" />',
+    '    <meta property="og:title" content="LUXURY FASHION CASTING CALL" />',
     '    <meta property="og:description" content="Private casting call application." />',
     '    <meta property="og:type" content="website" />',
     '    <meta name="twitter:card" content="summary" />',
-    '    <meta name="twitter:title" content="LUXURY BRAND CASTING CALL" />',
+    '    <meta name="twitter:title" content="LUXURY FASHION CASTING CALL" />',
   ].join('\n');
 
   return html.replace(/<title>.*?<\/title>/, stealthMeta);
