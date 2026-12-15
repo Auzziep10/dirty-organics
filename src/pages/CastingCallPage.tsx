@@ -386,7 +386,7 @@ export function CastingCallPage() {
   };
 
   return (
-    <main className="relative flex min-h-dvh w-full flex-col items-center justify-start bg-[#E2E2E2] px-6 pt-[clamp(64px,30dvh,260px)] pb-12 text-[#1A1A1A]">
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-start bg-[#E2E2E2] px-6 pt-[max(32px,calc(50dvh-95px))] pb-12 text-[#1A1A1A]">
       <div className="flex w-full max-w-sm flex-col items-center text-center">
         <DebossedEmblem />
 
