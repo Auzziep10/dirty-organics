@@ -92,61 +92,107 @@ function CityWheelPicker({
   onSelect: (slug: string) => void;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const isProgrammaticRef = useRef(false);
+  const isJumpingRef = useRef(false);
 
-  const selectedIndex = Math.max(
-    0,
-    cities.findIndex((c) => c.slug === selectedSlug)
+  // Arrange cities so the default city sits in the middle of the list
+  // (putting the scroll tick right in the middle on initial load like the mockup)
+  const orderedCities = useMemo(() => {
+    if (cities.length <= 2) return cities;
+    const defIdx = cities.findIndex((c) => c.isDefault);
+    if (defIdx < 0) return cities;
+    const targetMid = Math.floor(cities.length / 2);
+    const shift = (defIdx - targetMid + cities.length) % cities.length;
+    return [...cities.slice(shift), ...cities.slice(0, shift)];
+  }, [cities]);
+
+  const n = orderedCities.length;
+  const isLooping = n >= 2;
+
+  // Repeat 3x for seamless infinite circular scrolling (zero blank space above/below)
+  const loopedCities = useMemo(
+    () => (isLooping ? [...orderedCities, ...orderedCities, ...orderedCities] : orderedCities),
+    [orderedCities, isLooping]
   );
 
-  // Sync scroll position when selectedSlug or cities list initializes/changes externally
+  const baseSelectedIndex = Math.max(
+    0,
+    orderedCities.findIndex((c) => c.slug === selectedSlug)
+  );
+  const middleCopyIndex = isLooping ? n + baseSelectedIndex : baseSelectedIndex;
+
+  const [activeRowIndex, setActiveRowIndex] = useState(middleCopyIndex);
+
+  // Sync scroll position when cities load or selectedSlug changes externally
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
-    const targetTop = selectedIndex * WHEEL_ITEM_HEIGHT;
-    if (Math.abs(el.scrollTop - targetTop) > 2) {
-      isProgrammaticRef.current = true;
-      el.scrollTop = targetTop;
-      const maxScroll = Math.max(1, (cities.length - 1) * WHEEL_ITEM_HEIGHT);
-      setScrollProgress(cities.length <= 1 ? 0.5 : targetTop / maxScroll);
+    const currentActual = isLooping
+      ? ((Math.round(el.scrollTop / WHEEL_ITEM_HEIGHT) % n) + n) % n
+      : Math.round(el.scrollTop / WHEEL_ITEM_HEIGHT);
+
+    if (currentActual !== baseSelectedIndex || el.scrollTop === 0) {
+      isJumpingRef.current = true;
+      el.scrollTop = middleCopyIndex * WHEEL_ITEM_HEIGHT;
+      setActiveRowIndex(middleCopyIndex);
       window.setTimeout(() => {
-        isProgrammaticRef.current = false;
-      }, 80);
-    } else if (cities.length <= 1) {
-      setScrollProgress(0.5);
+        isJumpingRef.current = false;
+      }, 60);
     }
-  }, [selectedIndex, cities.length]);
+  }, [baseSelectedIndex, middleCopyIndex, n, isLooping]);
 
   const handleScroll = () => {
     const el = listRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(1, (cities.length - 1) * WHEEL_ITEM_HEIGHT);
-    const ratio = cities.length <= 1 ? 0.5 : Math.min(1, Math.max(0, el.scrollTop / maxScroll));
-    setScrollProgress(ratio);
+    if (!el || isJumpingRef.current) return;
 
-    if (isProgrammaticRef.current) return;
-    const idx = Math.min(
-      cities.length - 1,
-      Math.max(0, Math.round(el.scrollTop / WHEEL_ITEM_HEIGHT))
+    let scrollTop = el.scrollTop;
+
+    // Seamlessly recenter inside the middle copy so the user never hits a blank edge
+    if (isLooping) {
+      const copyPx = n * WHEEL_ITEM_HEIGHT;
+      if (scrollTop < copyPx * 0.5) {
+        isJumpingRef.current = true;
+        scrollTop += copyPx;
+        el.scrollTop = scrollTop;
+        window.requestAnimationFrame(() => {
+          isJumpingRef.current = false;
+        });
+      } else if (scrollTop > copyPx * 2.2) {
+        isJumpingRef.current = true;
+        scrollTop -= copyPx;
+        el.scrollTop = scrollTop;
+        window.requestAnimationFrame(() => {
+          isJumpingRef.current = false;
+        });
+      }
+    }
+
+    const rawIdx = Math.min(
+      loopedCities.length - 1,
+      Math.max(0, Math.round(scrollTop / WHEEL_ITEM_HEIGHT))
     );
-    const city = cities[idx];
+    setActiveRowIndex(rawIdx);
+
+    const actualIdx = isLooping ? ((rawIdx % n) + n) % n : rawIdx;
+    const city = orderedCities[actualIdx];
     if (city && city.slug !== selectedSlug) {
       onSelect(city.slug);
     }
   };
 
-  const handlePickIndex = (idx: number) => {
+  const handlePickRow = (rowIdx: number) => {
     const el = listRef.current;
-    const city = cities[idx];
+    const actualIdx = isLooping ? ((rowIdx % n) + n) % n : rowIdx;
+    const city = orderedCities[actualIdx];
     if (!city) return;
+    setActiveRowIndex(rowIdx);
     onSelect(city.slug);
     if (el) {
-      el.scrollTo({ top: idx * WHEEL_ITEM_HEIGHT, behavior: "smooth" });
+      el.scrollTo({ top: rowIdx * WHEEL_ITEM_HEIGHT, behavior: "smooth" });
     }
   };
 
-  const thumbTop = Math.round(scrollProgress * (TRACK_HEIGHT - THUMB_HEIGHT));
+  const progress = n <= 1 ? 0.5 : baseSelectedIndex / (n - 1);
+  const thumbTop = Math.round(progress * (TRACK_HEIGHT - THUMB_HEIGHT));
 
   return (
     <div className="relative mt-5 flex items-center justify-center sm:mt-6">
@@ -165,8 +211,8 @@ function CityWheelPicker({
         }}
       >
         <div style={{ height: `${WHEEL_PAD_Y}px` }} aria-hidden="true" />
-        {cities.map((city, idx) => {
-          const dist = Math.abs(idx - selectedIndex);
+        {loopedCities.map((city, idx) => {
+          const dist = Math.abs(idx - activeRowIndex);
           const toneClass =
             dist === 0
               ? "text-[#1A1A1A] font-normal opacity-100"
@@ -176,11 +222,11 @@ function CityWheelPicker({
 
           return (
             <button
-              key={city.slug}
+              key={`${city.slug}-${idx}`}
               type="button"
               role="option"
               aria-selected={dist === 0}
-              onClick={() => handlePickIndex(idx)}
+              onClick={() => handlePickRow(idx)}
               style={{ height: `${WHEEL_ITEM_HEIGHT}px` }}
               className={`flex w-full cursor-pointer snap-center items-center justify-center text-[10px] tracking-[0.24em] uppercase transition-opacity duration-150 ${toneClass}`}
             >
@@ -192,7 +238,7 @@ function CityWheelPicker({
       </div>
 
       {/* Minimalist right-side hairline scroll indicator matching mockup */}
-      {cities.length > 1 && (
+      {n > 1 && (
         <div
           aria-hidden="true"
           className="pointer-events-none relative ml-2 flex items-center justify-center"
@@ -200,7 +246,7 @@ function CityWheelPicker({
         >
           <div className="h-full w-[1px] bg-black/15" />
           <div
-            className="absolute left-1/2 w-[2px] -translate-x-1/2 rounded-full bg-[#2B2B2B] transition-[top] duration-75"
+            className="absolute left-1/2 w-[2px] -translate-x-1/2 rounded-full bg-[#2B2B2B] transition-[top] duration-150"
             style={{
               height: `${THUMB_HEIGHT}px`,
               top: `${thumbTop}px`,
