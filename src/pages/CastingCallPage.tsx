@@ -75,10 +75,148 @@ function DebossedEmblem() {
   );
 }
 
+const WHEEL_ITEM_HEIGHT = 24;
+const WHEEL_VISIBLE_ROWS = 5;
+const WHEEL_HEIGHT = WHEEL_ITEM_HEIGHT * WHEEL_VISIBLE_ROWS; // 120px
+const WHEEL_PAD_Y = (WHEEL_HEIGHT - WHEEL_ITEM_HEIGHT) / 2; // 48px
+const TRACK_HEIGHT = 84;
+const THUMB_HEIGHT = 14;
+
+function CityWheelPicker({
+  cities,
+  selectedSlug,
+  onSelect,
+}: {
+  cities: CastingCity[];
+  selectedSlug: string;
+  onSelect: (slug: string) => void;
+}) {
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const isProgrammaticRef = useRef(false);
+
+  const selectedIndex = Math.max(
+    0,
+    cities.findIndex((c) => c.slug === selectedSlug)
+  );
+
+  // Sync scroll position when selectedSlug or cities list initializes/changes externally
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const targetTop = selectedIndex * WHEEL_ITEM_HEIGHT;
+    if (Math.abs(el.scrollTop - targetTop) > 2) {
+      isProgrammaticRef.current = true;
+      el.scrollTop = targetTop;
+      const maxScroll = Math.max(1, (cities.length - 1) * WHEEL_ITEM_HEIGHT);
+      setScrollProgress(cities.length <= 1 ? 0.5 : targetTop / maxScroll);
+      window.setTimeout(() => {
+        isProgrammaticRef.current = false;
+      }, 80);
+    } else if (cities.length <= 1) {
+      setScrollProgress(0.5);
+    }
+  }, [selectedIndex, cities.length]);
+
+  const handleScroll = () => {
+    const el = listRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(1, (cities.length - 1) * WHEEL_ITEM_HEIGHT);
+    const ratio = cities.length <= 1 ? 0.5 : Math.min(1, Math.max(0, el.scrollTop / maxScroll));
+    setScrollProgress(ratio);
+
+    if (isProgrammaticRef.current) return;
+    const idx = Math.min(
+      cities.length - 1,
+      Math.max(0, Math.round(el.scrollTop / WHEEL_ITEM_HEIGHT))
+    );
+    const city = cities[idx];
+    if (city && city.slug !== selectedSlug) {
+      onSelect(city.slug);
+    }
+  };
+
+  const handlePickIndex = (idx: number) => {
+    const el = listRef.current;
+    const city = cities[idx];
+    if (!city) return;
+    onSelect(city.slug);
+    if (el) {
+      el.scrollTo({ top: idx * WHEEL_ITEM_HEIGHT, behavior: "smooth" });
+    }
+  };
+
+  const thumbTop = Math.round(scrollProgress * (TRACK_HEIGHT - THUMB_HEIGHT));
+
+  return (
+    <div className="relative mt-5 flex items-center justify-center sm:mt-6">
+      <div
+        ref={listRef}
+        onScroll={handleScroll}
+        role="listbox"
+        aria-label="Select casting call location"
+        className="w-48 snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{
+          height: `${WHEEL_HEIGHT}px`,
+          maskImage:
+            "linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%)",
+        }}
+      >
+        <div style={{ height: `${WHEEL_PAD_Y}px` }} aria-hidden="true" />
+        {cities.map((city, idx) => {
+          const dist = Math.abs(idx - selectedIndex);
+          const toneClass =
+            dist === 0
+              ? "text-[#1A1A1A] font-normal opacity-100"
+              : dist === 1
+                ? "text-[#1A1A1A] font-light opacity-40 hover:opacity-65"
+                : "text-[#1A1A1A] font-light opacity-15 hover:opacity-45";
+
+          return (
+            <button
+              key={city.slug}
+              type="button"
+              role="option"
+              aria-selected={dist === 0}
+              onClick={() => handlePickIndex(idx)}
+              style={{ height: `${WHEEL_ITEM_HEIGHT}px` }}
+              className={`flex w-full cursor-pointer snap-center items-center justify-center text-[10px] tracking-[0.24em] uppercase transition-opacity duration-150 ${toneClass}`}
+            >
+              <span className="truncate px-2">{city.name}</span>
+            </button>
+          );
+        })}
+        <div style={{ height: `${WHEEL_PAD_Y}px` }} aria-hidden="true" />
+      </div>
+
+      {/* Minimalist right-side hairline scroll indicator matching mockup */}
+      {cities.length > 1 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative ml-2 flex items-center justify-center"
+          style={{ height: `${TRACK_HEIGHT}px`, width: "6px" }}
+        >
+          <div className="h-full w-[1px] bg-black/15" />
+          <div
+            className="absolute left-1/2 w-[2px] -translate-x-1/2 rounded-full bg-[#2B2B2B] transition-[top] duration-75"
+            style={{
+              height: `${THUMB_HEIGHT}px`,
+              top: `${thumbTop}px`,
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CastingCallPage() {
   const { citySlug: routeCitySlug } = useParams<{ citySlug?: string }>();
   const [searchParams] = useSearchParams();
   const [cities, setCities] = useState<CastingCity[]>([DEFAULT_NASHVILLE_CITY]);
+  const [selectedCitySlug, setSelectedCitySlug] = useState<string | null>(null);
   const [step, setStep] = useState<CastingStep>("consent");
   const [consentChecked, setConsentChecked] = useState(false);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
@@ -138,7 +276,7 @@ export function CastingCallPage() {
     return () => unsub();
   }, []);
 
-  const activeCity = useMemo(() => {
+  const availableCities = useMemo(() => {
     const rawSlug = (routeCitySlug || searchParams.get("city") || "")
       .trim()
       .toLowerCase();
@@ -146,21 +284,52 @@ export function CastingCallPage() {
       rawSlug && rawSlug !== "casting" && rawSlug !== "lottery"
         ? slugifyCityName(rawSlug)
         : "";
-
-    if (cleanedSlug) {
-      const match = cities.find((c) => c.slug === cleanedSlug);
-      if (match) return { name: match.name, slug: match.slug };
+    if (cleanedSlug && !cities.some((c) => c.slug === cleanedSlug)) {
       const formatted = cleanedSlug
         .split("-")
         .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
         .join(" ");
-      return { name: formatted || DEFAULT_NASHVILLE_CITY.name, slug: cleanedSlug };
+      return [
+        ...cities,
+        {
+          id: cleanedSlug,
+          name: formatted || DEFAULT_NASHVILLE_CITY.name,
+          slug: cleanedSlug,
+          isDefault: false,
+          active: true,
+          createdAt: new Date().toISOString(),
+        },
+      ];
     }
-
-    const defaultCity =
-      cities.find((c) => c.isDefault) || cities[0] || DEFAULT_NASHVILLE_CITY;
-    return { name: defaultCity.name, slug: defaultCity.slug };
+    return cities;
   }, [cities, routeCitySlug, searchParams]);
+
+  const initialCitySlug = useMemo(() => {
+    const rawSlug = (routeCitySlug || searchParams.get("city") || "")
+      .trim()
+      .toLowerCase();
+    const cleanedSlug =
+      rawSlug && rawSlug !== "casting" && rawSlug !== "lottery"
+        ? slugifyCityName(rawSlug)
+        : "";
+    if (cleanedSlug) return cleanedSlug;
+    const defaultCity =
+      availableCities.find((c) => c.isDefault) ||
+      availableCities[0] ||
+      DEFAULT_NASHVILLE_CITY;
+    return defaultCity.slug;
+  }, [availableCities, routeCitySlug, searchParams]);
+
+  const activeCity = useMemo(() => {
+    const targetSlug = selectedCitySlug || initialCitySlug;
+    const match = availableCities.find((c) => c.slug === targetSlug);
+    if (match) return { name: match.name, slug: match.slug };
+    const fallback =
+      availableCities.find((c) => c.isDefault) ||
+      availableCities[0] ||
+      DEFAULT_NASHVILLE_CITY;
+    return { name: fallback.name, slug: fallback.slug };
+  }, [availableCities, selectedCitySlug, initialCitySlug]);
 
   // Keep browser tab neutral so talent don't see Dirty Organics branding
   useEffect(() => {
@@ -484,19 +653,22 @@ export function CastingCallPage() {
               <h1 className="text-[11px] font-light tracking-[0.28em] text-[#1A1A1A] uppercase sm:text-xs">
                 LUXURY FASHION CASTING CALL
               </h1>
-              <p className="mt-2 text-[9px] font-medium tracking-[0.26em] text-neutral-500 uppercase">
-                {activeCity.name}
-              </p>
 
-              <div className="mt-6 flex items-center justify-center gap-2 text-left">
+              <CityWheelPicker
+                cities={availableCities}
+                selectedSlug={activeCity.slug}
+                onSelect={(slug) => setSelectedCitySlug(slug)}
+              />
+
+              <div className="mt-5 flex items-center justify-center gap-2.5 text-left sm:mt-6">
                 <input
                   id="casting-consent-checkbox"
                   type="checkbox"
                   checked={consentChecked}
                   onChange={(e) => setConsentChecked(e.target.checked)}
-                  className="h-3.5 w-3.5 shrink-0 cursor-pointer accent-black"
+                  className="h-4 w-4 shrink-0 cursor-pointer rounded-[3px] border border-[#555555] bg-white accent-black"
                 />
-                <span className="text-[9px] font-normal tracking-[0.16em] text-[#333333] uppercase">
+                <span className="text-[9px] font-normal tracking-[0.18em] text-[#333333] uppercase">
                   <label
                     htmlFor="casting-consent-checkbox"
                     className="cursor-pointer select-none"
@@ -517,7 +689,7 @@ export function CastingCallPage() {
                 type="button"
                 disabled={!consentChecked}
                 onClick={handleConsent}
-                className="mt-6 inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-black px-8 text-[9px] font-medium tracking-[0.24em] text-white uppercase transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-black disabled:active:scale-100"
+                className="mt-5 inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-black px-10 text-[9px] font-medium tracking-[0.26em] text-white uppercase transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#9E9E9E] disabled:text-white/90 disabled:hover:bg-[#9E9E9E] disabled:active:scale-100 sm:mt-6"
               >
                 I CONSENT
               </button>
