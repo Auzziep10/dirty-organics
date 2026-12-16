@@ -293,6 +293,7 @@ export function CastingCallPage() {
     []
   );
   const [instaSearching, setInstaSearching] = useState(false);
+  const [instaSearchFallback, setInstaSearchFallback] = useState(false);
   const [instaDropdownOpen, setInstaDropdownOpen] = useState(false);
   const [instaActiveIndex, setInstaActiveIndex] = useState(-1);
   const [instaPickedHandle, setInstaPickedHandle] = useState<string | null>(
@@ -429,13 +430,16 @@ export function CastingCallPage() {
       setInstaSuggestions([]);
       setInstaDropdownOpen(false);
       setInstaSearching(false);
+      setInstaSearchFallback(false);
       setInstaActiveIndex(-1);
       return;
     }
 
     const controller = new AbortController();
+    setInstaSearchFallback(false);
     const timer = window.setTimeout(async () => {
       setInstaSearching(true);
+      setInstaDropdownOpen(true);
       try {
         const res = await fetch(
           `/api/instagram/search?q=${encodeURIComponent(q)}`,
@@ -448,19 +452,26 @@ export function CastingCallPage() {
         };
         const list = Array.isArray(data.users) ? data.users : [];
         setInstaSuggestions(list);
-        setInstaDropdownOpen(list.length > 0);
+        if (data.configured === false || list.length === 0) {
+          setInstaDropdownOpen(false);
+          setInstaSearchFallback(true);
+        } else {
+          setInstaDropdownOpen(true);
+          setInstaSearchFallback(false);
+        }
         setInstaActiveIndex(-1);
       } catch (err) {
         if ((err as Error)?.name !== "AbortError") {
           setInstaSuggestions([]);
           setInstaDropdownOpen(false);
+          setInstaSearchFallback(true);
         }
       } finally {
         if (!controller.signal.aborted) {
           setInstaSearching(false);
         }
       }
-    }, 450);
+    }, 350);
 
     return () => {
       window.clearTimeout(timer);
@@ -485,6 +496,7 @@ export function CastingCallPage() {
     setInstaPickedHandle(user.username);
     setInstaSuggestions([]);
     setInstaDropdownOpen(false);
+    setInstaSearchFallback(false);
     setInstaActiveIndex(-1);
     setError(null);
     instaInputRef.current?.focus();
@@ -1088,72 +1100,79 @@ export function CastingCallPage() {
                     )}
                   </div>
 
-                  {instaDropdownOpen && instaSuggestions.length > 0 && (
+                  {instaDropdownOpen && (instaSuggestions.length > 0 || instaSearching) && (
                     <ul
                       id="insta-suggestions-list"
                       role="listbox"
-                      className="absolute top-full right-0 left-0 z-20 mt-1 max-h-36 overflow-y-auto border border-black/10 bg-white text-left shadow-md sm:max-h-56"
+                      className="absolute top-full right-0 left-0 z-30 mt-1 max-h-44 overflow-y-auto border border-black/10 bg-white text-left shadow-md sm:max-h-56"
                     >
-                      {instaSuggestions.map((u, idx) => {
-                        const isActive = idx === instaActiveIndex;
-                        const showImg =
-                          Boolean(u.profilePicUrl) && !brokenAvatars[u.username];
-                        return (
-                          <li key={u.username} role="option" aria-selected={isActive}>
-                            <button
-                              type="button"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                handleSelectInstaSuggestion(u);
-                              }}
-                              onMouseEnter={() => setInstaActiveIndex(idx)}
-                              className={`flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition ${
-                                isActive ? "bg-neutral-100" : "hover:bg-neutral-50"
-                              }`}
-                            >
-                              {showImg ? (
-                                <img
-                                  src={u.profilePicUrl}
-                                  alt=""
-                                  onError={() =>
-                                    setBrokenAvatars((prev) => ({
-                                      ...prev,
-                                      [u.username]: true,
-                                    }))
-                                  }
-                                  className="h-7 w-7 shrink-0 rounded-full bg-neutral-100 object-cover"
-                                />
-                              ) : (
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[10px] font-medium text-neutral-600 uppercase">
-                                  {u.username.charAt(0)}
-                                </span>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1">
-                                  <span className="truncate text-[11px] font-medium tracking-[0.03em] text-black">
-                                    @{u.username}
+                      {instaSuggestions.length === 0 && instaSearching ? (
+                        <li className="flex items-center justify-center gap-2 px-3 py-3 text-[9px] font-medium tracking-[0.2em] text-neutral-400 uppercase">
+                          <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.8} />
+                          <span>Searching Instagram...</span>
+                        </li>
+                      ) : (
+                        instaSuggestions.map((u, idx) => {
+                          const isActive = idx === instaActiveIndex;
+                          const showImg =
+                            Boolean(u.profilePicUrl) && !brokenAvatars[u.username];
+                          return (
+                            <li key={u.username} role="option" aria-selected={isActive}>
+                              <button
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  handleSelectInstaSuggestion(u);
+                                }}
+                                onMouseEnter={() => setInstaActiveIndex(idx)}
+                                className={`flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition ${
+                                  isActive ? "bg-neutral-100" : "hover:bg-neutral-50"
+                                }`}
+                              >
+                                {showImg ? (
+                                  <img
+                                    src={u.profilePicUrl}
+                                    alt=""
+                                    onError={() =>
+                                      setBrokenAvatars((prev) => ({
+                                        ...prev,
+                                        [u.username]: true,
+                                      }))
+                                    }
+                                    className="h-7 w-7 shrink-0 rounded-full bg-neutral-100 object-cover"
+                                  />
+                                ) : (
+                                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[10px] font-medium text-neutral-600 uppercase">
+                                    {u.username.charAt(0)}
                                   </span>
-                                  {u.isVerified && (
-                                    <BadgeCheck
-                                      className="h-3 w-3 shrink-0 text-neutral-600"
-                                      strokeWidth={2}
-                                    />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1">
+                                    <span className="truncate text-[11px] font-medium tracking-[0.03em] text-black">
+                                      @{u.username}
+                                    </span>
+                                    {u.isVerified && (
+                                      <BadgeCheck
+                                        className="h-3 w-3 shrink-0 text-neutral-600"
+                                        strokeWidth={2}
+                                      />
+                                    )}
+                                  </div>
+                                  {u.fullName && (
+                                    <p className="truncate text-[10px] text-neutral-500">
+                                      {u.fullName}
+                                    </p>
                                   )}
                                 </div>
-                                {u.fullName && (
-                                  <p className="truncate text-[10px] text-neutral-500">
-                                    {u.fullName}
-                                  </p>
-                                )}
-                              </div>
-                            </button>
-                          </li>
-                        );
-                      })}
+                              </button>
+                            </li>
+                          );
+                        })
+                      )}
                     </ul>
                   )}
                 </div>
-                {canVerify && !error && !instaDropdownOpen && (
+                {canVerify && !error && !instaDropdownOpen && !instaSearching && instaSearchFallback && (
                   <a
                     href={`https://www.instagram.com/${encodeURIComponent(cleanUsername)}/`}
                     target="_blank"
