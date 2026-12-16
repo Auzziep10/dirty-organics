@@ -76,11 +76,9 @@ function DebossedEmblem() {
 }
 
 const WHEEL_ITEM_HEIGHT = 24;
-const WHEEL_VISIBLE_ROWS = 5;
-const WHEEL_HEIGHT = WHEEL_ITEM_HEIGHT * WHEEL_VISIBLE_ROWS; // 120px
-const WHEEL_PAD_Y = (WHEEL_HEIGHT - WHEEL_ITEM_HEIGHT) / 2; // 48px
 const TRACK_HEIGHT = 84;
 const THUMB_HEIGHT = 14;
+const STEP_DELTA_PX = 28;
 
 function CityWheelPicker({
   cities,
@@ -91,11 +89,14 @@ function CityWheelPicker({
   selectedSlug: string;
   onSelect: (slug: string) => void;
 }) {
-  const listRef = useRef<HTMLDivElement | null>(null);
-  const isJumpingRef = useRef(false);
+  const wheelAccumRef = useRef(0);
+  const wheelResetTimerRef = useRef<number | null>(null);
+  const pointerStartYRef = useRef<number | null>(null);
+  const pointerAccumRef = useRef(0);
+  const didDragRef = useRef(false);
 
-  // Arrange cities so the default city sits in the middle of the list
-  // (putting the scroll tick right in the middle on initial load like the mockup)
+  // Arrange cities so the default city sits in the middle of the order
+  // (putting the scroll tick centered on initial load like the mockup)
   const orderedCities = useMemo(() => {
     if (cities.length <= 2) return cities;
     const defIdx = cities.findIndex((c) => c.isDefault);
@@ -106,135 +107,146 @@ function CityWheelPicker({
   }, [cities]);
 
   const n = orderedCities.length;
-  const isLooping = n >= 2;
-
-  // Repeat 3x for seamless infinite circular scrolling (zero blank space above/below)
-  const loopedCities = useMemo(
-    () => (isLooping ? [...orderedCities, ...orderedCities, ...orderedCities] : orderedCities),
-    [orderedCities, isLooping]
-  );
-
-  const baseSelectedIndex = Math.max(
+  const selectedIndex = Math.max(
     0,
     orderedCities.findIndex((c) => c.slug === selectedSlug)
   );
-  const middleCopyIndex = isLooping ? n + baseSelectedIndex : baseSelectedIndex;
 
-  const [activeRowIndex, setActiveRowIndex] = useState(middleCopyIndex);
-
-  // Sync scroll position when cities load or selectedSlug changes externally
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const currentActual = isLooping
-      ? ((Math.round(el.scrollTop / WHEEL_ITEM_HEIGHT) % n) + n) % n
-      : Math.round(el.scrollTop / WHEEL_ITEM_HEIGHT);
-
-    if (currentActual !== baseSelectedIndex || el.scrollTop === 0) {
-      isJumpingRef.current = true;
-      el.scrollTop = middleCopyIndex * WHEEL_ITEM_HEIGHT;
-      setActiveRowIndex(middleCopyIndex);
-      window.setTimeout(() => {
-        isJumpingRef.current = false;
-      }, 60);
+  const stepBy = (delta: number) => {
+    if (n <= 1 || delta === 0) return;
+    const nextIdx = (((selectedIndex + delta) % n) + n) % n;
+    const nextCity = orderedCities[nextIdx];
+    if (nextCity) {
+      onSelect(nextCity.slug);
     }
-  }, [baseSelectedIndex, middleCopyIndex, n, isLooping]);
+  };
 
-  const handleScroll = () => {
-    const el = listRef.current;
-    if (!el || isJumpingRef.current) return;
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (n <= 1) return;
+    e.preventDefault();
+    wheelAccumRef.current += e.deltaY;
 
-    let scrollTop = el.scrollTop;
+    if (wheelResetTimerRef.current !== null) {
+      window.clearTimeout(wheelResetTimerRef.current);
+    }
+    wheelResetTimerRef.current = window.setTimeout(() => {
+      wheelAccumRef.current = 0;
+    }, 140);
 
-    // Seamlessly recenter inside the middle copy so the user never hits a blank edge
-    if (isLooping) {
-      const copyPx = n * WHEEL_ITEM_HEIGHT;
-      if (scrollTop < copyPx * 0.5) {
-        isJumpingRef.current = true;
-        scrollTop += copyPx;
-        el.scrollTop = scrollTop;
-        window.requestAnimationFrame(() => {
-          isJumpingRef.current = false;
-        });
-      } else if (scrollTop > copyPx * 2.2) {
-        isJumpingRef.current = true;
-        scrollTop -= copyPx;
-        el.scrollTop = scrollTop;
-        window.requestAnimationFrame(() => {
-          isJumpingRef.current = false;
-        });
+    if (Math.abs(wheelAccumRef.current) >= STEP_DELTA_PX) {
+      const dir = wheelAccumRef.current > 0 ? 1 : -1;
+      wheelAccumRef.current = 0;
+      stepBy(dir);
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (n <= 1) return;
+    pointerStartYRef.current = e.clientY;
+    pointerAccumRef.current = 0;
+    didDragRef.current = false;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerStartYRef.current === null || n <= 1) return;
+    const dy = e.clientY - pointerStartYRef.current;
+    pointerStartYRef.current = e.clientY;
+    pointerAccumRef.current += dy;
+
+    if (Math.abs(pointerAccumRef.current) >= 24) {
+      didDragRef.current = true;
+      // Dragging finger up moves to next city (+1), dragging down moves to previous (-1)
+      const dir = pointerAccumRef.current < 0 ? 1 : -1;
+      pointerAccumRef.current = 0;
+      stepBy(dir);
+    }
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerStartYRef.current !== null) {
+      pointerStartYRef.current = null;
+      pointerAccumRef.current = 0;
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture was already released
       }
     }
+  };
 
-    const rawIdx = Math.min(
-      loopedCities.length - 1,
-      Math.max(0, Math.round(scrollTop / WHEEL_ITEM_HEIGHT))
-    );
-    setActiveRowIndex(rawIdx);
-
-    const actualIdx = isLooping ? ((rawIdx % n) + n) % n : rawIdx;
-    const city = orderedCities[actualIdx];
-    if (city && city.slug !== selectedSlug) {
-      onSelect(city.slug);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (n <= 1) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      stepBy(1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      stepBy(-1);
     }
   };
 
-  const handlePickRow = (rowIdx: number) => {
-    const el = listRef.current;
-    const actualIdx = isLooping ? ((rowIdx % n) + n) % n : rowIdx;
-    const city = orderedCities[actualIdx];
-    if (!city) return;
-    setActiveRowIndex(rowIdx);
-    onSelect(city.slug);
-    if (el) {
-      el.scrollTo({ top: rowIdx * WHEEL_ITEM_HEIGHT, behavior: "smooth" });
-    }
-  };
+  useEffect(() => {
+    return () => {
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+    };
+  }, []);
 
-  const progress = n <= 1 ? 0.5 : baseSelectedIndex / (n - 1);
+  // Build visible slots around the selected city (5 rows when 3+ cities, 3 when 2, 1 when 1)
+  const offsets = n >= 3 ? [-2, -1, 0, 1, 2] : n === 2 ? [-1, 0, 1] : [0];
+  const progress = n <= 1 ? 0.5 : selectedIndex / (n - 1);
   const thumbTop = Math.round(progress * (TRACK_HEIGHT - THUMB_HEIGHT));
 
   return (
     <div className="relative mt-5 flex items-center justify-center sm:mt-6">
       <div
-        ref={listRef}
-        onScroll={handleScroll}
         role="listbox"
+        tabIndex={0}
         aria-label="Select casting call location"
-        className="w-48 snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{
-          height: `${WHEEL_HEIGHT}px`,
-          maskImage:
-            "linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%)",
-        }}
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onKeyDown={handleKeyDown}
+        className="flex w-48 touch-none flex-col items-center justify-center select-none outline-none"
+        style={{ height: `${WHEEL_ITEM_HEIGHT * 5}px` }}
       >
-        <div style={{ height: `${WHEEL_PAD_Y}px` }} aria-hidden="true" />
-        {loopedCities.map((city, idx) => {
-          const dist = Math.abs(idx - activeRowIndex);
+        {offsets.map((offset) => {
+          const idx = (((selectedIndex + offset) % n) + n) % n;
+          const city = orderedCities[idx];
+          const dist = Math.abs(offset);
           const toneClass =
             dist === 0
               ? "text-[#1A1A1A] font-normal opacity-100"
               : dist === 1
-                ? "text-[#1A1A1A] font-light opacity-40 hover:opacity-65"
+                ? "text-[#1A1A1A] font-light opacity-40 hover:opacity-70"
                 : "text-[#1A1A1A] font-light opacity-15 hover:opacity-45";
 
           return (
             <button
-              key={`${city.slug}-${idx}`}
+              key={`slot-${offset}`}
               type="button"
               role="option"
-              aria-selected={dist === 0}
-              onClick={() => handlePickRow(idx)}
+              aria-selected={offset === 0}
+              onClick={() => {
+                if (didDragRef.current) {
+                  didDragRef.current = false;
+                  return;
+                }
+                if (offset !== 0) {
+                  stepBy(offset);
+                }
+              }}
               style={{ height: `${WHEEL_ITEM_HEIGHT}px` }}
-              className={`flex w-full cursor-pointer snap-center items-center justify-center text-[10px] tracking-[0.24em] uppercase transition-opacity duration-150 ${toneClass}`}
+              className={`flex w-full cursor-pointer items-center justify-center text-[10px] tracking-[0.24em] uppercase transition-opacity duration-150 ${toneClass}`}
             >
               <span className="truncate px-2">{city.name}</span>
             </button>
           );
         })}
-        <div style={{ height: `${WHEEL_PAD_Y}px` }} aria-hidden="true" />
       </div>
 
       {/* Minimalist right-side hairline scroll indicator matching mockup */}
