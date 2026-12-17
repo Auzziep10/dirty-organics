@@ -469,25 +469,14 @@ export function CastingCallPage() {
 
   return (
     <main className="casting">
-      <div className="cast-emblem" aria-hidden="true" />
+      <header className="cast-heading">
+        <div className="cast-emblem" aria-hidden="true" />
+        {step === "consent" && <h1 className="cast-brand">Luxury Fashion Casting Call</h1>}
+      </header>
       <section className="cast-panel" aria-label="Casting application">
-        <header>
-          <div className="cast-brand">Luxury Fashion Casting Call</div>
-          {step !== "done" && (
-            <span className="cast-count" aria-live="polite">
-              <b>0{current + 1}</b> / 08
-            </span>
-          )}
-        </header>
-        <div className="cast-progress" aria-hidden>
-          {STEPS.map((id, i) => (
-            <span key={id} className={i <= current ? "filled" : ""} />
-          ))}
-        </div>
         <div className="cast-step" key={step}>
           {step === "consent" && (
             <>
-              <h1>Choose your city</h1>
               <CastingWheel
                 label="Casting city"
                 options={wheelCities.map((c) => c.name)}
@@ -538,8 +527,7 @@ export function CastingCallPage() {
                 advance("luxury");
               }}
             >
-              <h1>How old are you?</h1>
-              <p className="cast-help">Scroll or tap to select your age.</p>
+              <h1>Age</h1>
               <CastingWheel
                 label="Age"
                 options={AGES}
@@ -947,6 +935,12 @@ export function CastingCallPage() {
           </button>
         )}
       </section>
+      {step !== "done" && (
+        <span className="cast-count" aria-live="polite" aria-atomic="true">
+          <span className="sr-only">Step </span>
+          <b>{String(current + 1).padStart(2, "0")}</b> / {String(STEPS.length).padStart(2, "0")}
+        </span>
+      )}
 
       {/* CASTING CALL CONSENT FORM MODAL */}
       <dialog
