@@ -610,11 +610,6 @@ export function CastingCallPage() {
           {(step === "uploadPhoto" || selfie) && (
             <>
               <h1>{selfie ? "Add a selfie" : "Your profile photo"}</h1>
-              {selfie && (
-                <p className="cast-help">
-                  Face the camera in natural light. Take a selfie now or choose a recent one.
-                </p>
-              )}
               <input
                 ref={selfie ? selfieFileInputRef : uploadInputRef}
                 type="file"
@@ -627,7 +622,9 @@ export function CastingCallPage() {
                   if (file) void preparePhoto(file, selfie);
                 }}
               />
-              <div className={selfie || preview ? "cast-portrait" : "cast-portrait cast-photo-picker"}>
+              <div
+                className={cameraOpen || preview ? "cast-portrait" : "cast-portrait cast-photo-picker"}
+              >
                 {cameraOpen ? (
                   <video ref={videoRef} autoPlay playsInline muted />
                 ) : preview ? (
@@ -715,7 +712,6 @@ export function CastingCallPage() {
                   <h1>
                     <label htmlFor="casting-insta">Your Instagram</label>
                   </h1>
-                  <p className="cast-help">Enter your handle or paste your profile link.</p>
                   <div ref={instaBoxRef} className="w-full">
                     <div className="cast-field">
                       <AtSign size={18} aria-hidden />
@@ -889,11 +885,6 @@ export function CastingCallPage() {
                   {step === "phone" ? "Your phone number" : "Your email"}
                 </label>
               </h1>
-              <p className="cast-help">
-                {step === "phone"
-                  ? "Include your country code for international calls."
-                  : "We’ll use this address for casting updates."}
-              </p>
               <div className="cast-field">
                 {step === "phone" ? (
                   <>
@@ -961,7 +952,6 @@ export function CastingCallPage() {
             <div role="status">
               <Check className="mx-auto mb-6 rounded-full bg-black p-3 text-white" size={48} />
               <h1>Application received</h1>
-              <p className="cast-help">Thank you for applying. We’ll be in touch.</p>
             </div>
           )}
           {error && (

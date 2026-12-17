@@ -199,7 +199,7 @@
   background: #efefec;
 }
 .cast-wheel {
-  --peek: calc(0.6 * var(--row));
+  --peek: calc(0.8 * var(--row));
   position: relative;
   width: 100%;
   margin: 0 auto 12px;
@@ -361,6 +361,10 @@
 }
 .cast-actions:empty {
   display: none;
+}
+.cast-actions,
+.cast-actions button:only-child {
+  width: 100%;
 }
 .cast-portrait {
   display: grid;
