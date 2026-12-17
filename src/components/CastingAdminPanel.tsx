@@ -285,6 +285,24 @@ export function CastingAdminPanel({
     return `tel:${trimmed.replace(/[^+\d]/g, "")}`;
   };
 
+  // Embedded photos stay behind the admin sign-in, including in CSV exports.
+  const [linkedPhoto, setLinkedPhoto] = useState(() => new URLSearchParams(window.location.search));
+  useEffect(() => {
+    const id = linkedPhoto.get("applicant");
+    if (!id) return;
+    const applicant = applicants.find((a) => a.id === id);
+    if (!applicant) return;
+    const url = linkedPhoto.get("image") === "selfie" ? applicant.selfieUrl : applicant.photoUrl;
+    if (url) setLightboxPhoto({ url, instagram: applicant.instagram });
+    setLinkedPhoto(new URLSearchParams());
+  }, [applicants, linkedPhoto]);
+
+  const photoLink = (id: string, image: "profile" | "selfie", url?: string) => {
+    if (!url) return "";
+    if (url.startsWith("http")) return url;
+    return window.location.origin + "/admin?" + new URLSearchParams({ tab: "casting", applicant: id, image });
+  };
+
   const handleExportCsv = () => {
     if (filtered.length === 0) {
       onToast("err", "No applicants to export in the current view.");
@@ -325,8 +343,8 @@ export function CastingAdminPanel({
         a.lovesLuxuryFashion ? "Y" : "N",
         a.consented ? "Yes" : "No",
         a.notes || "",
-        a.photoUrl?.startsWith("http") ? a.photoUrl : "",
-        a.selfieUrl?.startsWith("http") ? a.selfieUrl : "",
+        photoLink(a.id, "profile", a.photoUrl),
+        photoLink(a.id, "selfie", a.selfieUrl),
       ]
         .map(escapeCell)
         .join(",");
