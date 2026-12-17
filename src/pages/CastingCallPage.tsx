@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { gsap } from "gsap";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -46,6 +47,46 @@ const STEPS = [
 ] as const;
 type CastingStep = (typeof STEPS)[number] | "done";
 const AGES = Array.from({ length: 98 }, (_, i) => String(i + 13));
+
+function StepCounter({ step }: { step: number }) {
+  const number = String(step).padStart(2, "0");
+  const previous = useRef(number);
+  const outgoing = useRef<HTMLSpanElement>(null);
+  const incoming = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const last = previous.current;
+    previous.current = number;
+    if (last === number || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!outgoing.current || !incoming.current) return;
+
+    outgoing.current.textContent = last;
+    const animation = gsap.timeline()
+      .fromTo(outgoing.current,
+        { yPercent: 0, opacity: 1 },
+        { yPercent: -80, opacity: 0, duration: 0.18, ease: "power1.in" },
+      )
+      .fromTo(incoming.current.children,
+        { yPercent: 85, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.28, stagger: 0.045, ease: "power2.out" },
+        0.1,
+      );
+    return () => { animation.revert(); };
+  }, [number]);
+
+  return (
+    <span className="cast-count" aria-live="polite" aria-atomic="true">
+      <span className="sr-only">Step {step} of {STEPS.length}</span>
+      <b aria-hidden="true">
+        <span ref={outgoing} className="cast-previous" />
+        <span ref={incoming} className="cast-digits">
+          {number.split("").map((digit, i) => <span key={i}>{digit}</span>)}
+        </span>
+      </b>
+      <span aria-hidden="true"> / {String(STEPS.length).padStart(2, "0")}</span>
+    </span>
+  );
+}
 
 function ContinueButton({ children = "Continue" }: { children?: React.ReactNode }) {
   return (
@@ -569,11 +610,11 @@ export function CastingCallPage() {
           {(step === "uploadPhoto" || selfie) && (
             <>
               <h1>{selfie ? "Add a selfie" : "Your profile photo"}</h1>
-              <p className="cast-help">
-                {selfie
-                  ? "Face the camera in natural light. Take a selfie now or choose a recent one."
-                  : "Choose a recent photo of yourself that shows your outfit and personal style."}
-              </p>
+              {selfie && (
+                <p className="cast-help">
+                  Face the camera in natural light. Take a selfie now or choose a recent one.
+                </p>
+              )}
               <input
                 ref={selfie ? selfieFileInputRef : uploadInputRef}
                 type="file"
@@ -935,12 +976,7 @@ export function CastingCallPage() {
           </button>
         )}
       </section>
-      {step !== "done" && (
-        <span className="cast-count" aria-live="polite" aria-atomic="true">
-          <span className="sr-only">Step </span>
-          <b>{String(current + 1).padStart(2, "0")}</b> / {String(STEPS.length).padStart(2, "0")}
-        </span>
-      )}
+      {step !== "done" && <StepCounter step={current + 1} />}
 
       {/* CASTING CALL CONSENT FORM MODAL */}
       <dialog

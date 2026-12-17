@@ -90,8 +90,20 @@
   word-spacing: 2px;
 }
 .cast-count b {
+  position: relative;
+  display: inline-block;
+  vertical-align: bottom;
+  overflow: hidden;
   font-weight: 600;
   color: #171717;
+}
+.cast-previous {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.cast-digits {
+  display: flex;
 }
 .cast-step,
 .cast-step form {
@@ -187,10 +199,11 @@
   background: #efefec;
 }
 .cast-wheel {
+  --peek: calc(0.6 * var(--row));
   position: relative;
   width: 100%;
-  margin: 10px auto;
-  height: calc(5 * var(--row));
+  margin: 0 auto 12px;
+  height: calc(var(--row) + 2 * var(--peek));
   isolation: isolate;
 }
 .cast-scroll {
@@ -199,7 +212,7 @@
   overscroll-behavior-y: contain;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
-  padding-block: calc(2 * var(--row));
+  padding-block: var(--peek);
   user-select: none;
   -webkit-user-select: none;
   mask-image: linear-gradient(transparent, #0009 20%, black 40% 60%, #0009 80%, transparent);
@@ -235,7 +248,7 @@
   background: #1919190c;
   position: absolute;
   z-index: -1;
-  inset: 40% 0;
+  inset: var(--peek) 0;
   border-radius: 13px;
   display: flex;
   align-items: center;
@@ -245,10 +258,19 @@
 .cast-wheel:focus-within .cast-selection {
   box-shadow: inset 0 0 0 1px #2226;
 }
+.cast-wheel:not(.cast-age) .cast-scroll {
+  mask-image: linear-gradient(transparent, #0009 9%, black 26% 74%, #0009 91%, transparent);
+}
+.cast-wheel:not(.cast-age)::after {
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
+  mask-image: linear-gradient(black, transparent 22% 78%, black);
+}
 .cast-age {
+  --peek: calc(2 * var(--row));
   max-width: 210px;
   font-variant-numeric: tabular-nums;
-  margin-bottom: 0;
+  margin: 10px auto 0;
 }
 .cast-age .cast-scroll > div {
   font-size: 23px;
@@ -414,13 +436,7 @@
   .casting {
     padding-bottom: calc(46px + env(safe-area-inset-bottom));
   }
-  .cast-wheel {
-    height: calc(3 * var(--row));
-  }
-  .cast-scroll {
-    padding-block: var(--row);
-  }
-  .cast-selection {
-    inset-block: var(--row);
+  .cast-age {
+    --peek: var(--row);
   }
 }
