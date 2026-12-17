@@ -68,36 +68,6 @@ function isValidEmail(raw: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 }
 
-/**
- * Blind-debossed geometric mark matching the minimalist casting mockups.
- * Intentionally unlabelled and non-interactive so talent have no link to
- * the Dirty Organics storefront.
- */
-function DebossedEmblem() {
-  return (
-    <div className="flex flex-col items-center gap-[6px] select-none" aria-hidden="true">
-      {/* Top half-capsule matching brand logo proportions (190x195) */}
-      <div
-        className="h-[43.5px] w-[42.5px] rounded-b-full"
-        style={{
-          background: "linear-gradient(180deg, #E5E5E5 0%, #EFEFEF 100%)",
-          boxShadow:
-            "inset 0 2px 4px rgba(0, 0, 0, 0.16), inset 0 1px 1px rgba(0, 0, 0, 0.10), 0 1px 0 rgba(255, 255, 255, 0.65)",
-        }}
-      />
-      {/* Bottom circle matching brand logo proportions (196x203) */}
-      <div
-        className="h-[45.5px] w-[44px] rounded-full"
-        style={{
-          background: "linear-gradient(180deg, #E5E5E5 0%, #EFEFEF 100%)",
-          boxShadow:
-            "inset 0 2px 4px rgba(0, 0, 0, 0.16), inset 0 1px 1px rgba(0, 0, 0, 0.10), 0 1px 0 rgba(255, 255, 255, 0.65)",
-        }}
-      />
-    </div>
-  );
-}
-
 export function CastingCallPage() {
   const { citySlug: routeCitySlug } = useParams<{ citySlug?: string }>();
   const [searchParams] = useSearchParams();
@@ -499,11 +469,9 @@ export function CastingCallPage() {
 
   return (
     <main className="casting">
+      <div className="cast-emblem" aria-hidden="true" />
       <section className="cast-panel" aria-label="Casting application">
         <header>
-          <div className="cast-emblem">
-            <DebossedEmblem />
-          </div>
           <div className="cast-brand">
             Luxury Fashion
             <br />
