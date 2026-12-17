@@ -472,11 +472,7 @@ export function CastingCallPage() {
       <div className="cast-emblem" aria-hidden="true" />
       <section className="cast-panel" aria-label="Casting application">
         <header>
-          <div className="cast-brand">
-            Luxury Fashion
-            <br />
-            Casting Call
-          </div>
+          <div className="cast-brand">Luxury Fashion Casting Call</div>
           {step !== "done" && (
             <span className="cast-count" aria-live="polite">
               <b>0{current + 1}</b> / 08
@@ -602,7 +598,7 @@ export function CastingCallPage() {
                   if (file) void preparePhoto(file, selfie);
                 }}
               />
-              <div className="cast-portrait">
+              <div className={selfie || preview ? "cast-portrait" : "cast-portrait cast-photo-picker"}>
                 {cameraOpen ? (
                   <video ref={videoRef} autoPlay playsInline muted />
                 ) : preview ? (

@@ -38,7 +38,8 @@
 .cast-panel header {
   display: flex;
   align-items: center;
-  gap: 13px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 .cast-emblem {
   margin-top: auto;
@@ -70,12 +71,13 @@
   border-radius: 50%;
 }
 .cast-brand {
-  font-size: 11px;
+  font-size: clamp(10px, 2.85vw, 11px);
+  white-space: nowrap;
   font-weight: 600;
   line-height: 1.65;
   text-align: left;
   text-transform: uppercase;
-  letter-spacing: 0.17em;
+  letter-spacing: clamp(0.04em, 2vw - 6px, 0.17em);
 }
 .cast-count {
   margin-left: auto;
@@ -362,6 +364,11 @@
   background: #e7e7e3;
   width: min(100%, 30dvh, 244px);
   aspect-ratio: 4/5;
+}
+.cast-portrait.cast-photo-picker {
+  width: 100%;
+  height: clamp(160px, 32dvh, 260px);
+  aspect-ratio: auto;
 }
 .cast-portrait button {
   width: 100%;
