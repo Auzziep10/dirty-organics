@@ -225,6 +225,7 @@ export interface CastingCity {
 }
 
 export interface CastingApplicant {
+  formVariant?: "original" | "redesign";
   id: string;
   consented: boolean;
   age: number;

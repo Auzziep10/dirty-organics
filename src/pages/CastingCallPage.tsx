@@ -9,6 +9,7 @@ import {
   BadgeCheck,
   Camera,
   Check,
+  ChevronRight,
   Loader2,
   Mail,
   Phone,
@@ -26,6 +27,7 @@ import {
 } from "../lib/castingService";
 import { CastingCity } from "../types/store";
 import { CastingWheel, CitySearch } from "../components/CastingWheel";
+import { OriginalCastingForm } from "./OriginalCastingForm";
 import "./casting.css";
 
 interface InstagramSuggestion {
@@ -45,7 +47,7 @@ const STEPS = [
   "phone",
   "email",
 ] as const;
-type CastingStep = (typeof STEPS)[number] | "done";
+export type CastingStep = (typeof STEPS)[number] | "done";
 const AGES = Array.from({ length: 98 }, (_, i) => String(i + 13));
 
 function StepCounter({ step }: { step: number }) {
@@ -110,6 +112,16 @@ function isValidEmail(raw: string): boolean {
 }
 
 export function CastingCallPage() {
+  const [params] = useSearchParams();
+  const variant = params.get("variant") === "original" ? "original" : "redesign";
+  // A new variant must start with a fresh form, including photos and consent.
+  return <CastingSession key={variant} variant={variant} />;
+}
+
+type Variant = "original" | "redesign";
+
+function CastingSession({ variant }: { variant: Variant }) {
+  const original = variant === "original";
   const { citySlug: routeCitySlug } = useParams<{ citySlug?: string }>();
   const [searchParams] = useSearchParams();
   const [cities, setCities] = useState<CastingCity[]>([DEFAULT_NASHVILLE_CITY]);
@@ -173,20 +185,29 @@ export function CastingCallPage() {
   const initialCitySlug = requestedCity || cities.find((c) => c.isDefault)?.slug || cities[0].slug;
   const wheelCities = useMemo(() => {
     const ordered = cities.map(({ name, slug }) => ({ name, slug }));
-    const first = ordered.findIndex((c) => c.slug === initialCitySlug);
-    const middle = Math.floor(ordered.length / 2);
-    if (first >= 0) {
-      const [initial] = ordered.splice(first, 1);
-      ordered.splice(middle, 0, initial);
-    } else {
+    let first = ordered.findIndex((city) => city.slug === initialCitySlug);
+    if (first < 0) {
       const name = initialCitySlug
         .split("-")
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
         .join(" ");
-      ordered.splice(middle, 0, { name, slug: initialCitySlug });
+      first = ordered.length;
+      ordered.push({ name, slug: initialCitySlug });
     }
+
+    if (original) {
+      // Rotate around the default without changing which cities are neighbors.
+      const index = cities.findIndex((city) => city.isDefault);
+      if (ordered.length <= 2 || index < 0) return ordered;
+      const shift = (index - Math.floor(ordered.length / 2) + ordered.length) % ordered.length;
+      return [...ordered.slice(shift), ...ordered.slice(0, shift)];
+    }
+
+    const middle = Math.floor(ordered.length / 2);
+    const [initial] = ordered.splice(first, 1);
+    ordered.splice(middle, 0, initial);
     return ordered;
-  }, [cities, initialCitySlug]);
+  }, [cities, initialCitySlug, original]);
 
   const activeCity = wheelCities.find((c) => c.slug === (selectedCitySlug || initialCitySlug));
   useEffect(() => {
@@ -478,6 +499,7 @@ export function CastingCallPage() {
     setSubmitting(true);
     try {
       await submitCastingApplication({
+        formVariant: variant,
         consented: consentChecked,
         age,
         lovesLuxuryFashion,
@@ -507,6 +529,350 @@ export function CastingCallPage() {
     if (cameraOpen || cameraStarting) stopCamera();
     else if (current > 0) advance(STEPS[current - 1]);
   };
+
+  const confirmCity = () => {
+    if (!consentChecked || !activeCity || cityQuery.trim()) return;
+    selectCity(activeCity.slug);
+    advance("age");
+  };
+
+  const chooseLuxury = (choice: boolean) => {
+    setLovesLuxuryFashion(choice);
+    advance("uploadPhoto");
+  };
+
+  const cleanUsername = extractInstagramUsername(instagram);
+  const canVerify = isValidInstagramHandle(cleanUsername);
+  const instagramStep = step === "insta" && (
+    <form
+      onSubmit={handleInstaContinue}
+      className="flex flex-col items-center"
+      noValidate
+    >
+      {original ? (
+        <label htmlFor="casting-insta" className="text-[11px] font-light tracking-[0.28em] sm:text-xs">INSTA</label>
+      ) : (
+        <h1><label htmlFor="casting-insta">Your Instagram</label></h1>
+      )}
+      <div ref={instaBoxRef} className={original ? "relative mt-5 w-64 sm:mt-6 sm:w-56 [@media(max-height:560px)]:mt-3" : "w-full"}>
+        <div className={original ? "flex h-10 w-full items-center bg-white transition focus-within:ring-1 focus-within:ring-black/25 sm:h-9" : "cast-field"}>
+          {original ? <span className="pl-3 text-neutral-400 sm:text-xs" aria-hidden>@</span> : <AtSign size={18} aria-hidden />}
+          <input
+            ref={instaInputRef}
+            className={original ? "h-full w-full bg-transparent pr-2 pl-1 text-left text-[16px] font-normal tracking-[0.04em] text-black placeholder:text-neutral-300 outline-none sm:text-xs sm:tracking-[0.06em]" : undefined}
+            id="casting-insta"
+            type="text"
+            role="combobox"
+            aria-expanded={
+              instaDropdownOpen && (instaSearching || instaSuggestions.length > 0)
+            }
+            aria-autocomplete="list"
+            aria-controls={instaDropdownOpen ? "insta-suggestions-list" : undefined}
+            aria-activedescendant={
+              instaDropdownOpen && instaActiveIndex >= 0
+                ? "insta-" + instaActiveIndex
+                : undefined
+            }
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={120}
+            placeholder="username"
+            value={instagram}
+            onFocus={() => {
+              if (instaSuggestions.length > 0) {
+                setInstaDropdownOpen(true);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (!instaDropdownOpen || instaSuggestions.length === 0) return;
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setInstaActiveIndex((prev) =>
+                  prev < instaSuggestions.length - 1 ? prev + 1 : 0,
+                );
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setInstaActiveIndex((prev) =>
+                  prev > 0 ? prev - 1 : instaSuggestions.length - 1,
+                );
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                setInstaDropdownOpen(false);
+              } else if (e.key === "Enter" && instaActiveIndex >= 0) {
+                e.preventDefault();
+                handleSelectInstaSuggestion(instaSuggestions[instaActiveIndex]);
+              }
+            }}
+            onChange={(e) => {
+              const raw = e.target.value;
+              // Normalize on Continue so pasted and typed profile links both work.
+              const cleaned = raw.replace(/^@+/, "");
+              setInstaDropdownOpen(false);
+              setInstaSearching(false);
+              setInstaSearchFallback(false);
+              setInstaSuggestions([]);
+              setInstaActiveIndex(-1);
+              setInstagram(cleaned);
+              setInstaPickedHandle(null);
+              if (error) setError(null);
+            }}
+          />
+          {instaSearching && (
+            <Loader2
+              className="mr-2.5 h-3 w-3 shrink-0 animate-spin text-neutral-400"
+              strokeWidth={1.8}
+            />
+          )}
+        </div>
+
+        {instaDropdownOpen && (instaSuggestions.length > 0 || instaSearching) && (
+          <ul
+            id="insta-suggestions-list"
+            role="listbox"
+            className={original ? "absolute top-full right-0 left-0 z-30 mt-1 max-h-44 overflow-y-auto border border-black/10 bg-white text-left shadow-md sm:max-h-56" : "cast-results text-left"}
+          >
+            {instaSuggestions.length === 0 && instaSearching ? (
+              <li className="flex items-center justify-center gap-2 px-3 py-3 text-xs font-medium tracking-[0.2em] text-neutral-400 uppercase">
+                <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.8} />
+                <span>Searching Instagram...</span>
+              </li>
+            ) : (
+              instaSuggestions.map((u, idx) => {
+                const isActive = idx === instaActiveIndex;
+                const showImg = Boolean(u.profilePicUrl) && !brokenAvatars[u.username];
+                return (
+                  <li
+                    key={u.username}
+                    id={"insta-" + idx}
+                    role="option"
+                    aria-selected={isActive}
+                  >
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleSelectInstaSuggestion(u)}
+                      onMouseEnter={() => setInstaActiveIndex(idx)}
+                      className={`flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition ${
+                        isActive ? "bg-neutral-100" : "hover:bg-neutral-50"
+                      }`}
+                    >
+                      {showImg ? (
+                        <img
+                          src={u.profilePicUrl}
+                          alt=""
+                          onError={() =>
+                            setBrokenAvatars((prev) => ({
+                              ...prev,
+                              [u.username]: true,
+                            }))
+                          }
+                          className="h-7 w-7 shrink-0 rounded-full bg-neutral-100 object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-medium text-neutral-600 uppercase">
+                          {u.username.charAt(0)}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1">
+                          <span className="truncate text-sm font-medium tracking-[0.03em] text-black">
+                            @{u.username}
+                          </span>
+                          {u.isVerified && (
+                            <BadgeCheck
+                              className="h-3 w-3 shrink-0 text-neutral-600"
+                              strokeWidth={2}
+                            />
+                          )}
+                        </div>
+                        {u.fullName && (
+                          <p className="truncate text-xs text-neutral-500">
+                            {u.fullName}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        )}
+      </div>
+      {canVerify &&
+        !error &&
+        !instaDropdownOpen &&
+        !instaSearching &&
+        instaSearchFallback && (
+          <a
+            href={`https://www.instagram.com/${encodeURIComponent(cleanUsername)}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={original ? "mt-2.5 inline-flex items-center gap-0.5 text-[9px] font-medium tracking-[0.18em] text-neutral-500 uppercase transition hover:text-black" : "mt-3 inline-flex max-w-full items-center gap-1 text-sm text-neutral-700"}
+          >
+            <span className="truncate">{original ? "Confirm" : "Check"} @{cleanUsername}</span>
+            <ArrowUpRight className="h-2.5 w-2.5" strokeWidth={1.8} />
+          </a>
+        )}
+      {original ? (
+        <button type="submit" aria-label="Continue" className="mt-5 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black text-white transition hover:bg-neutral-800 active:scale-[0.96]">
+          <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+        </button>
+      ) : <ContinueButton />}
+    </form>
+  );
+
+  const consentModal = (
+    <dialog
+      ref={consentDialog}
+      aria-labelledby="casting-consent-title"
+      className={original
+        ? "m-auto w-full max-w-[488px] bg-transparent px-5 backdrop:bg-black/50 backdrop:backdrop-blur-sm [&_h2]:text-[10px] [&_p.font-semibold]:text-[10px] [&_button]:text-[9px] [&_button.h-12]:h-8 [&_.space-y-4]:text-[11px] [&>div]:rounded-none"
+        : "m-auto w-full max-w-md bg-transparent px-3 backdrop:bg-black/50 backdrop:backdrop-blur-sm"}
+      onClick={() => consentDialog.current?.close()}
+    >
+      <div
+        className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-[#F5F5F5] text-left text-[#1A1A1A] shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-black/10 px-6 py-4">
+          <h2
+            id="casting-consent-title"
+            className="text-xs font-medium tracking-[0.26em] text-black uppercase"
+          >
+            CASTING CALL CONSENT &amp; RELEASE
+          </h2>
+          <button
+            type="button"
+            onClick={() => consentDialog.current?.close()}
+            aria-label="Close consent form"
+            className="cursor-pointer p-1 text-neutral-500 transition hover:text-black"
+          >
+            <X className="h-4 w-4" strokeWidth={1.6} />
+          </button>
+        </div>
+
+        <div className="space-y-4 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-neutral-700">
+          <p>
+            By submitting an application to this private luxury fashion casting call
+            (&ldquo;Casting&rdquo;), you voluntarily agree to the following terms:
+          </p>
+
+          <div>
+            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
+              1. Voluntary Submission &amp; Eligibility
+            </p>
+            <p className="mt-1">
+              You confirm that all information you provide—including your age, uploaded
+              photograph, live selfie, Instagram handle, phone number, and email address—is
+              accurate and belongs to you. If you are under 18 years of age, you confirm you have
+              the permission of a parent or legal guardian to apply.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
+              2. Use of Photos &amp; Casting Materials
+            </p>
+            <p className="mt-1">
+              You grant the casting directors, creative team, and production partners permission
+              to store, review, and internally share your submitted photographs, selfie, and
+              public social media profile strictly for casting evaluation, talent selection, and
+              production planning. Any commercial campaign photography, video, or public usage if
+              you are selected will be governed by a separate talent release agreement prior to
+              filming or shooting.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
+              3. No Guarantee of Selection
+            </p>
+            <p className="mt-1">
+              Submitting an application does not guarantee selection, callback, booking, or
+              compensation. All casting decisions are made at the sole discretion of the
+              production team.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
+              4. Confidentiality
+            </p>
+            <p className="mt-1">
+              You agree to treat any non-public campaign details, shoot dates, locations, or brand
+              information shared with you during the casting or callback process as strictly
+              confidential.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
+              5. Contact &amp; Data Privacy
+            </p>
+            <p className="mt-1">
+              You consent to being contacted by the casting team via phone, SMS, email, or
+              Instagram regarding your application, callbacks, or scheduling. Your personal
+              details will not be sold to third parties, and you may request removal of your
+              submission at any time.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-black/10 px-6 py-4">
+          <button
+            type="button"
+            onClick={() => consentDialog.current?.close()}
+            className="cursor-pointer text-xs font-medium tracking-[0.22em] text-neutral-500 uppercase transition hover:text-black"
+          >
+            CLOSE
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setConsentChecked(true);
+              consentDialog.current?.close();
+            }}
+            className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-black px-6 text-xs font-medium tracking-[0.22em] text-white uppercase transition hover:bg-neutral-800 active:scale-[0.98]"
+          >
+            I AGREE
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+
+  if (original) {
+    return (
+      <OriginalCastingForm
+        step={step}
+        cities={wheelCities}
+        selectedSlug={activeCity?.slug}
+        selectCity={selectCity}
+        consentChecked={consentChecked}
+        setConsentChecked={setConsentChecked}
+        openConsent={() => consentDialog.current?.showModal()}
+        onConsent={confirmCity}
+        onAge={(value) => {
+          setAge(value);
+          advance("luxury");
+        }}
+        onLuxury={chooseLuxury}
+        photo={{ uploadInputRef, selfieFileInputRef, videoRef, photoPreview, selfiePreview,
+          cameraOpen, cameraStarting, handleOpenCamera, handleCaptureFrame, stopCamera,
+          preparePhoto, busy, onContinue: () => advance(selfie ? "insta" : "selfie") }}
+        contact={{ phoneInputRef, phone, setPhone, handlePhoneContinue,
+          emailInputRef, email, setEmail, handleFinalSubmit, submitting }}
+        error={error}
+        setError={setError}
+      >
+        {instagramStep}
+        {consentModal}
+      </OriginalCastingForm>
+    );
+  }
 
   return (
     <main className="casting">
@@ -549,12 +915,7 @@ export function CastingCallPage() {
                 type="button"
                 className="cast-next"
                 disabled={!consentChecked || !activeCity || !!cityQuery.trim()}
-                onClick={() => {
-                  if (activeCity) {
-                    selectCity(activeCity.slug);
-                    advance("age");
-                  }
-                }}
+                onClick={confirmCity}
               >
                 I consent <ArrowRight size={18} />
               </button>
@@ -594,10 +955,7 @@ export function CastingCallPage() {
                     type="button"
                     className="cast-next"
                     aria-pressed={lovesLuxuryFashion === choice}
-                    onClick={() => {
-                      setLovesLuxuryFashion(choice);
-                      advance("uploadPhoto");
-                    }}
+                    onClick={() => chooseLuxury(choice)}
                   >
                     {choice ? "Yes" : "No"}
                     {lovesLuxuryFashion === choice && <Check size={16} />}
@@ -699,184 +1057,7 @@ export function CastingCallPage() {
             </>
           )}
 
-          {step === "insta" &&
-            (() => {
-              const cleanUsername = extractInstagramUsername(instagram);
-              const canVerify = isValidInstagramHandle(cleanUsername);
-              return (
-                <form
-                  onSubmit={handleInstaContinue}
-                  className="flex flex-col items-center"
-                  noValidate
-                >
-                  <h1>
-                    <label htmlFor="casting-insta">Your Instagram</label>
-                  </h1>
-                  <div ref={instaBoxRef} className="w-full">
-                    <div className="cast-field">
-                      <AtSign size={18} aria-hidden />
-                      <input
-                        ref={instaInputRef}
-                        id="casting-insta"
-                        type="text"
-                        role="combobox"
-                        aria-expanded={
-                          instaDropdownOpen && (instaSearching || instaSuggestions.length > 0)
-                        }
-                        aria-autocomplete="list"
-                        aria-controls={instaDropdownOpen ? "insta-suggestions-list" : undefined}
-                        aria-activedescendant={
-                          instaDropdownOpen && instaActiveIndex >= 0
-                            ? "insta-" + instaActiveIndex
-                            : undefined
-                        }
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        maxLength={120}
-                        placeholder="username"
-                        value={instagram}
-                        onFocus={() => {
-                          if (instaSuggestions.length > 0) {
-                            setInstaDropdownOpen(true);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (!instaDropdownOpen || instaSuggestions.length === 0) return;
-                          if (e.key === "ArrowDown") {
-                            e.preventDefault();
-                            setInstaActiveIndex((prev) =>
-                              prev < instaSuggestions.length - 1 ? prev + 1 : 0,
-                            );
-                          } else if (e.key === "ArrowUp") {
-                            e.preventDefault();
-                            setInstaActiveIndex((prev) =>
-                              prev > 0 ? prev - 1 : instaSuggestions.length - 1,
-                            );
-                          } else if (e.key === "Escape") {
-                            e.preventDefault();
-                            setInstaDropdownOpen(false);
-                          } else if (e.key === "Enter" && instaActiveIndex >= 0) {
-                            e.preventDefault();
-                            handleSelectInstaSuggestion(instaSuggestions[instaActiveIndex]);
-                          }
-                        }}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          // Normalize on Continue so pasted and typed profile links both work.
-                          const cleaned = raw.replace(/^@+/, "");
-                          setInstaDropdownOpen(false);
-                          setInstaSearching(false);
-                          setInstaSearchFallback(false);
-                          setInstaSuggestions([]);
-                          setInstaActiveIndex(-1);
-                          setInstagram(cleaned);
-                          setInstaPickedHandle(null);
-                          if (error) setError(null);
-                        }}
-                      />
-                      {instaSearching && (
-                        <Loader2
-                          className="mr-2.5 h-3 w-3 shrink-0 animate-spin text-neutral-400"
-                          strokeWidth={1.8}
-                        />
-                      )}
-                    </div>
-
-                    {instaDropdownOpen && (instaSuggestions.length > 0 || instaSearching) && (
-                      <ul
-                        id="insta-suggestions-list"
-                        role="listbox"
-                        className="cast-results text-left"
-                      >
-                        {instaSuggestions.length === 0 && instaSearching ? (
-                          <li className="flex items-center justify-center gap-2 px-3 py-3 text-xs font-medium tracking-[0.2em] text-neutral-400 uppercase">
-                            <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.8} />
-                            <span>Searching Instagram...</span>
-                          </li>
-                        ) : (
-                          instaSuggestions.map((u, idx) => {
-                            const isActive = idx === instaActiveIndex;
-                            const showImg = Boolean(u.profilePicUrl) && !brokenAvatars[u.username];
-                            return (
-                              <li
-                                key={u.username}
-                                id={"insta-" + idx}
-                                role="option"
-                                aria-selected={isActive}
-                              >
-                                <button
-                                  type="button"
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  onClick={() => handleSelectInstaSuggestion(u)}
-                                  onMouseEnter={() => setInstaActiveIndex(idx)}
-                                  className={`flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition ${
-                                    isActive ? "bg-neutral-100" : "hover:bg-neutral-50"
-                                  }`}
-                                >
-                                  {showImg ? (
-                                    <img
-                                      src={u.profilePicUrl}
-                                      alt=""
-                                      onError={() =>
-                                        setBrokenAvatars((prev) => ({
-                                          ...prev,
-                                          [u.username]: true,
-                                        }))
-                                      }
-                                      className="h-7 w-7 shrink-0 rounded-full bg-neutral-100 object-cover"
-                                    />
-                                  ) : (
-                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-medium text-neutral-600 uppercase">
-                                      {u.username.charAt(0)}
-                                    </span>
-                                  )}
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-1">
-                                      <span className="truncate text-sm font-medium tracking-[0.03em] text-black">
-                                        @{u.username}
-                                      </span>
-                                      {u.isVerified && (
-                                        <BadgeCheck
-                                          className="h-3 w-3 shrink-0 text-neutral-600"
-                                          strokeWidth={2}
-                                        />
-                                      )}
-                                    </div>
-                                    {u.fullName && (
-                                      <p className="truncate text-xs text-neutral-500">
-                                        {u.fullName}
-                                      </p>
-                                    )}
-                                  </div>
-                                </button>
-                              </li>
-                            );
-                          })
-                        )}
-                      </ul>
-                    )}
-                  </div>
-                  {canVerify &&
-                    !error &&
-                    !instaDropdownOpen &&
-                    !instaSearching &&
-                    instaSearchFallback && (
-                      <a
-                        href={`https://www.instagram.com/${encodeURIComponent(cleanUsername)}/`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-flex max-w-full items-center gap-1 text-sm text-neutral-700"
-                      >
-                        <span className="truncate">Check @{cleanUsername}</span>
-                        <ArrowUpRight className="h-2.5 w-2.5" strokeWidth={1.8} />
-                      </a>
-                    )}
-                  <ContinueButton />
-                </form>
-              );
-            })()}
+          {instagramStep}
 
           {(step === "phone" || step === "email") && (
             <form onSubmit={step === "phone" ? handlePhoneContinue : handleFinalSubmit} noValidate>
@@ -968,122 +1149,7 @@ export function CastingCallPage() {
       </section>
       {step !== "done" && <StepCounter step={current + 1} />}
 
-      {/* CASTING CALL CONSENT FORM MODAL */}
-      <dialog
-        ref={consentDialog}
-        aria-labelledby="casting-consent-title"
-        className="m-auto w-full max-w-md bg-transparent px-3 backdrop:bg-black/50 backdrop:backdrop-blur-sm"
-        onClick={() => consentDialog.current?.close()}
-      >
-        <div
-          className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-[#F5F5F5] text-left text-[#1A1A1A] shadow-xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center justify-between border-b border-black/10 px-6 py-4">
-            <h2
-              id="casting-consent-title"
-              className="text-xs font-medium tracking-[0.26em] text-black uppercase"
-            >
-              CASTING CALL CONSENT &amp; RELEASE
-            </h2>
-            <button
-              type="button"
-              onClick={() => consentDialog.current?.close()}
-              aria-label="Close consent form"
-              className="cursor-pointer p-1 text-neutral-500 transition hover:text-black"
-            >
-              <X className="h-4 w-4" strokeWidth={1.6} />
-            </button>
-          </div>
-
-          <div className="space-y-4 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-neutral-700">
-            <p>
-              By submitting an application to this private luxury fashion casting call
-              (&ldquo;Casting&rdquo;), you voluntarily agree to the following terms:
-            </p>
-
-            <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-                1. Voluntary Submission &amp; Eligibility
-              </p>
-              <p className="mt-1">
-                You confirm that all information you provide—including your age, uploaded
-                photograph, live selfie, Instagram handle, phone number, and email address—is
-                accurate and belongs to you. If you are under 18 years of age, you confirm you have
-                the permission of a parent or legal guardian to apply.
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-                2. Use of Photos &amp; Casting Materials
-              </p>
-              <p className="mt-1">
-                You grant the casting directors, creative team, and production partners permission
-                to store, review, and internally share your submitted photographs, selfie, and
-                public social media profile strictly for casting evaluation, talent selection, and
-                production planning. Any commercial campaign photography, video, or public usage if
-                you are selected will be governed by a separate talent release agreement prior to
-                filming or shooting.
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-                3. No Guarantee of Selection
-              </p>
-              <p className="mt-1">
-                Submitting an application does not guarantee selection, callback, booking, or
-                compensation. All casting decisions are made at the sole discretion of the
-                production team.
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-                4. Confidentiality
-              </p>
-              <p className="mt-1">
-                You agree to treat any non-public campaign details, shoot dates, locations, or brand
-                information shared with you during the casting or callback process as strictly
-                confidential.
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-                5. Contact &amp; Data Privacy
-              </p>
-              <p className="mt-1">
-                You consent to being contacted by the casting team via phone, SMS, email, or
-                Instagram regarding your application, callbacks, or scheduling. Your personal
-                details will not be sold to third parties, and you may request removal of your
-                submission at any time.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 border-t border-black/10 px-6 py-4">
-            <button
-              type="button"
-              onClick={() => consentDialog.current?.close()}
-              className="cursor-pointer text-xs font-medium tracking-[0.22em] text-neutral-500 uppercase transition hover:text-black"
-            >
-              CLOSE
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setConsentChecked(true);
-                consentDialog.current?.close();
-              }}
-              className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-black px-6 text-xs font-medium tracking-[0.22em] text-white uppercase transition hover:bg-neutral-800 active:scale-[0.98]"
-            >
-              I AGREE
-            </button>
-          </div>
-        </div>
-      </dialog>
+      {consentModal}
     </main>
   );
 }

@@ -28,6 +28,12 @@ import {
   updateCastingApplicant,
 } from "../lib/castingService";
 
+function formLabel(applicant: CastingApplicant) {
+  if (applicant.formVariant === "original") return "A · Original";
+  if (applicant.formVariant === "redesign") return "B · Redesign";
+  return "";
+}
+
 interface CastingAdminPanelProps {
   applicants: CastingApplicant[];
   onToast: (type: "ok" | "err", text: string) => void;
@@ -321,6 +327,7 @@ export function CastingAdminPanel({
       "Notes",
       "Photo URL",
       "Selfie URL",
+      "Casting Form",
     ];
     const escapeCell = (val: string | number | boolean | undefined) => {
       const str = String(val ?? "");
@@ -345,6 +352,7 @@ export function CastingAdminPanel({
         a.notes || "",
         photoLink(a.id, "profile", a.photoUrl),
         photoLink(a.id, "selfie", a.selfieUrl),
+        formLabel(a),
       ]
         .map(escapeCell)
         .join(",");
@@ -853,6 +861,7 @@ export function CastingAdminPanel({
                       <span className="inline-block rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] text-neutral-700 uppercase">
                         {applicant.city || "Nashville"}
                       </span>
+                      <div className="text-[10px] text-neutral-500">{formLabel(applicant)}</div>
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-black whitespace-nowrap">
                       <a
@@ -1130,6 +1139,9 @@ export function CastingAdminPanel({
                   </span>
                 </div>
 
+                {formLabel(applicant) && (
+                  <div className="mt-1.5 text-[10px] text-neutral-500">{formLabel(applicant)}</div>
+                )}
                 <div className="mt-1.5 flex items-center justify-between text-[10px] tracking-[0.12em] text-neutral-500 uppercase">
                   <span>
                     <strong className="text-black">

@@ -138,7 +138,7 @@ export function isValidInstagramHandle(raw: string): boolean {
 }
 
 type CastingSubmission = Required<Pick<CastingApplicant,
-  "consented" | "age" | "lovesLuxuryFashion" | "photoUrl" | "selfieUrl" |
+  "formVariant" | "consented" | "age" | "lovesLuxuryFashion" | "photoUrl" | "selfieUrl" |
   "instagram" | "phone" | "email" | "city" | "citySlug"
 >>;
 
