@@ -289,7 +289,7 @@ export function OriginalCastingForm({
   };
 
   return (
-    <main className="relative flex min-h-dvh w-full flex-col items-center justify-start overflow-x-clip overscroll-none bg-[#E2E2E2] px-6 pt-[max(20px,calc(50dvh-95px))] pb-4 text-[#1A1A1A] [@media(max-height:560px)]:pt-4">
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-x-clip overscroll-none bg-[#E2E2E2] px-6 py-4 text-[#1A1A1A]">
       <div className="flex w-full max-w-sm flex-col items-center text-center">
         <DebossedEmblem />
 
