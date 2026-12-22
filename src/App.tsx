@@ -11,6 +11,14 @@ import { CastingCallPage } from "./pages/CastingCallPage";
 
 const CastingAltPage = lazy(() => import("./pages/CastingAltPage"));
 
+function CastingForm({ variant }: { variant: "original" | "redesign" }) {
+  return (
+    <Suspense fallback={<main className="min-h-dvh bg-[#E2E2E2]" aria-busy="true" />}>
+      <CastingAltPage variant={variant} />
+    </Suspense>
+  );
+}
+
 function isCastingOnlyHost(): boolean {
   if (import.meta.env.VITE_CASTING_ONLY === "true") return true;
   if (typeof window === "undefined") return false;
@@ -33,17 +41,10 @@ function AppRoutes() {
   const location = useLocation();
   const castingOnly = isCastingOnlyHost();
 
-  // Keep the existing casting and lottery flows independent of the alternate page.
+  // Centered original form. /casting-alt stays as an alias for links already shared.
   const path = location.pathname.replace(/\/$/, "");
-  const preview = import.meta.env.DEV && path === "/casting"
-    ? new URLSearchParams(location.search).get("variant")
-    : null;
-  if (path === "/casting-alt" || preview === "original" || preview === "redesign") {
-    return (
-      <Suspense fallback={<main className="min-h-dvh bg-[#E2E2E2]" aria-busy="true" />}>
-        <CastingAltPage previewRedesign={preview === "redesign"} />
-      </Suspense>
-    );
+  if (path === "/casting-2" || path === "/casting-alt") {
+    return <CastingForm variant="original" />;
   }
 
   if (castingOnly) {
@@ -68,8 +69,8 @@ function AppRoutes() {
         <Route path="/account" element={<AccountPage />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
-        <Route path="/casting" element={<CastingCallPage />} />
-        <Route path="/casting/:citySlug" element={<CastingCallPage />} />
+        <Route path="/casting" element={<CastingForm variant="redesign" />} />
+        <Route path="/casting/:citySlug" element={<CastingForm variant="redesign" />} />
         <Route path="/lottery" element={<CastingCallPage />} />
         <Route path="/lottery/:citySlug" element={<CastingCallPage />} />
       </Routes>

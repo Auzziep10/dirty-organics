@@ -111,8 +111,7 @@ function isValidEmail(raw: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 }
 
-export default function CastingAltPage({ previewRedesign = false }: { previewRedesign?: boolean }) {
-  const variant = import.meta.env.DEV && previewRedesign ? "redesign" : "original";
+export default function CastingAltPage({ variant }: { variant: Variant }) {
   // A new variant must start with a fresh form, including photos and consent.
   return <CastingSession key={variant} variant={variant} />;
 }
@@ -120,7 +119,7 @@ export default function CastingAltPage({ previewRedesign = false }: { previewRed
 type Variant = "original" | "redesign";
 
 function CastingSession({ variant }: { variant: Variant }) {
-  const original = import.meta.env.PROD || variant === "original";
+  const original = variant === "original";
   const { citySlug: routeCitySlug } = useParams<{ citySlug?: string }>();
   const [searchParams] = useSearchParams();
   const [cities, setCities] = useState<CastingCity[]>([DEFAULT_NASHVILLE_CITY]);
