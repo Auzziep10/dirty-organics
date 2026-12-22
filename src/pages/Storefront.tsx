@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, ShoppingBag, User as UserIcon } from "lucide-react";
 import { DEFAULT_ARCHIVE, DEFAULT_PRODUCT } from "../data/defaultStore";
-import { subscribeToArchive, subscribeToPrimaryProduct } from "../lib/storeService";
+import {
+  getCachedPrimaryProduct,
+  subscribeToArchive,
+  subscribeToPrimaryProduct,
+} from "../lib/storeService";
 import { ArchiveEntry, GarmentSize, Product } from "../types/store";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -19,10 +23,17 @@ const SIZE_CHART_ROWS = [
 ];
 
 export function Storefront() {
-  const [product, setProduct] = useState<Product>(DEFAULT_PRODUCT);
+  const [initialCache] = useState<Product | null>(() => getCachedPrimaryProduct());
+  const [product, setProduct] = useState<Product>(
+    () => initialCache ?? DEFAULT_PRODUCT
+  );
+  const [productLoaded, setProductLoaded] = useState<boolean>(
+    () => initialCache !== null
+  );
+  const [heroImgLoaded, setHeroImgLoaded] = useState<boolean>(false);
   const [archive, setArchive] = useState<ArchiveEntry[]>(DEFAULT_ARCHIVE);
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
-    DEFAULT_PRODUCT.variants[0].id
+    () => (initialCache ?? DEFAULT_PRODUCT).variants[0].id
   );
   const [selectedSize, setSelectedSize] = useState<GarmentSize>("L");
   const [showBackMobile, setShowBackMobile] = useState(false);
@@ -34,7 +45,10 @@ export function Storefront() {
   const { addItem, openCart, totalCount } = useCart();
 
   useEffect(() => {
-    const unsubProduct = subscribeToPrimaryProduct(setProduct);
+    const unsubProduct = subscribeToPrimaryProduct((next) => {
+      setProduct(next);
+      setProductLoaded(true);
+    });
     const unsubArchive = subscribeToArchive(setArchive);
     return () => {
       unsubProduct();
@@ -104,11 +118,17 @@ export function Storefront() {
       <header id="top" className="relative w-full overflow-hidden bg-[#1b1a18]">
         {/* Hero Architectural Studio Image (replaceable from /admin -> All Site Images) */}
         <div className="relative aspect-[16/9] w-full max-h-[86vh] min-h-[420px]">
-          <img
-            src={product.siteImages.heroStudio}
-            alt="Dirty Organics concrete studio with pigment-dyed crewnecks in dappled sunlight"
-            className="h-full w-full object-cover object-center"
-          />
+          {productLoaded && (
+            <img
+              src={product.siteImages.heroStudio}
+              alt="Dirty Organics concrete studio with pigment-dyed crewnecks in dappled sunlight"
+              onLoad={() => setHeroImgLoaded(true)}
+              onError={() => setHeroImgLoaded(true)}
+              className={`h-full w-full object-cover object-center transition-opacity duration-500 ${
+                heroImgLoaded ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          )}
 
           {/* Signature floating black horizontal band matching exact cap-height of DIRTY ORGANICS */}
           <nav className="absolute inset-x-0 top-[5.2%] z-20 flex h-[15.5px] items-center justify-between overflow-visible bg-black/95 px-6 sm:h-[19.5px] md:h-[22.5px] md:px-11">

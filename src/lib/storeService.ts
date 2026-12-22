@@ -32,6 +32,27 @@ import {
 } from "../types/store";
 
 const ALL_SIZES: GarmentSize[] = ["S", "M", "L", "XL"];
+const PRODUCT_CACHE_KEY = "dirty-organics:primary-product-v1";
+
+export function getCachedPrimaryProduct(): Product | null {
+  try {
+    if (typeof window === "undefined") return null;
+    const raw = window.localStorage.getItem(PRODUCT_CACHE_KEY);
+    if (!raw) return null;
+    return mergeProduct(JSON.parse(raw) as Partial<Product>);
+  } catch {
+    return null;
+  }
+}
+
+function cachePrimaryProduct(product: Product): void {
+  try {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(PRODUCT_CACHE_KEY, JSON.stringify(product));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
 
 export function sumSizeInventory(inv: SizeInventory): {
   totalQuantity: number;
@@ -104,7 +125,9 @@ export function subscribeToPrimaryProduct(
     productRef,
     (snap) => {
       if (snap.exists()) {
-        onUpdate(mergeProduct(snap.data() as Partial<Product>));
+        const merged = mergeProduct(snap.data() as Partial<Product>);
+        cachePrimaryProduct(merged);
+        onUpdate(merged);
       } else {
         onUpdate(DEFAULT_PRODUCT);
       }
@@ -125,6 +148,7 @@ export async function savePrimaryProduct(product: Product): Promise<void> {
     },
     { merge: true }
   );
+  cachePrimaryProduct(product);
 }
 
 export async function uploadStoreImage(
