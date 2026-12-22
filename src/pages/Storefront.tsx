@@ -714,7 +714,16 @@ export function Storefront() {
                     <img
                       src={product.siteImages.cameraScreenPhoto}
                       alt="Dirty Archive portrait inside camera viewfinder"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full"
+                      style={{
+                        objectFit: product.cameraScreenBox.photoFit ?? "cover",
+                        objectPosition: `${product.cameraScreenBox.photoX ?? 50}% ${product.cameraScreenBox.photoY ?? 50}%`,
+                        transform: `scale(${product.cameraScreenBox.photoZoom ?? 1})`,
+                        transformOrigin:
+                          (product.cameraScreenBox.photoZoom ?? 1) < 1
+                            ? "50% 50%"
+                            : `${product.cameraScreenBox.photoX ?? 50}% ${product.cameraScreenBox.photoY ?? 50}%`,
+                      }}
                     />
                   )}
                   {product.cameraScreenBox.showCrosshair &&

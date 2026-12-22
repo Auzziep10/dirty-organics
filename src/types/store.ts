@@ -107,6 +107,10 @@ export interface CameraScreenBox {
   height: number; // percentage 0-100
   borderRadius: number; // px
   showCrosshair: boolean;
+  photoZoom: number; // scale multiplier 0.5 - 4
+  photoX: number; // horizontal crop/focal position 0-100%
+  photoY: number; // vertical crop/focal position 0-100%
+  photoFit: "cover" | "contain"; // fill vs fit inside screen
 }
 
 export interface Product {

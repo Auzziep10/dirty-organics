@@ -1,5 +1,16 @@
-import React, { useRef, useState } from "react";
-import { Crosshair, Loader2, RotateCcw, Upload, Eye, EyeOff } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Crosshair,
+  Loader2,
+  RotateCcw,
+  Upload,
+  Eye,
+  EyeOff,
+  ZoomIn,
+  ZoomOut,
+  Move,
+  Crop,
+} from "lucide-react";
 import { CameraScreenBox } from "../types/store";
 import { DEFAULT_CAMERA_SCREEN_BOX, DEFAULT_SITE_IMAGES } from "../data/defaultStore";
 
@@ -16,6 +27,14 @@ interface CameraCutoutEditorProps {
   onUploadScreen: (file: File) => void;
 }
 
+type StageMode = "photo" | "cutout";
+
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 4;
+
+const clamp = (val: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, val));
+
 export function CameraCutoutEditor({
   cameraImage,
   screenImage,
@@ -29,7 +48,40 @@ export function CameraCutoutEditor({
   onUploadScreen,
 }: CameraCutoutEditorProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const [mode, setMode] = useState<StageMode>(screenImage ? "photo" : "cutout");
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
+  const [panStart, setPanStart] = useState<{
+    clientX: number;
+    clientY: number;
+    startX: number;
+    startY: number;
+  } | null>(null);
+
+  const photoZoom = box.photoZoom ?? 1;
+  const photoX = box.photoX ?? 50;
+  const photoY = box.photoY ?? 50;
+  const photoFit = box.photoFit ?? "cover";
+
+  const latestRef = useRef({ box, onChangeBox, mode, screenImage });
+  latestRef.current = { box, onChangeBox, mode, screenImage };
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      const { box: curBox, onChangeBox: update, mode: curMode, screenImage: img } =
+        latestRef.current;
+      if (curMode !== "photo" || !curBox.enabled || !img) return;
+      e.preventDefault();
+      const currentZoom = curBox.photoZoom ?? 1;
+      const nextZoom = Number(
+        clamp(currentZoom - e.deltaY * 0.0015, MIN_ZOOM, MAX_ZOOM).toFixed(2)
+      );
+      update({ ...curBox, photoZoom: nextZoom });
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, []);
 
   const getRelativePct = (clientX: number, clientY: number) => {
     const el = stageRef.current;
@@ -42,6 +94,16 @@ export function CameraCutoutEditor({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (mode === "photo" && box.enabled && screenImage) {
+      setPanStart({
+        clientX: e.clientX,
+        clientY: e.clientY,
+        startX: photoX,
+        startY: photoY,
+      });
+      return;
+    }
+
     const pt = getRelativePct(e.clientX, e.clientY);
     setDragStart(pt);
     onChangeBox({
@@ -55,6 +117,22 @@ export function CameraCutoutEditor({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (panStart) {
+      const el = stageRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const cutoutW = Math.max(24, (rect.width * box.width) / 100);
+      const cutoutH = Math.max(24, (rect.height * box.height) / 100);
+      const dxPct = ((e.clientX - panStart.clientX) / cutoutW) * 100;
+      const dyPct = ((e.clientY - panStart.clientY) / cutoutH) * 100;
+      onChangeBox({
+        ...box,
+        photoX: Number(clamp(panStart.startX - dxPct, 0, 100).toFixed(1)),
+        photoY: Number(clamp(panStart.startY - dyPct, 0, 100).toFixed(1)),
+      });
+      return;
+    }
+
     if (!dragStart) return;
     const pt = getRelativePct(e.clientX, e.clientY);
     const left = Math.min(dragStart.x, pt.x);
@@ -73,6 +151,17 @@ export function CameraCutoutEditor({
 
   const handlePointerUp = () => {
     setDragStart(null);
+    setPanStart(null);
+  };
+
+  const handleResetCrop = () => {
+    onChangeBox({
+      ...box,
+      photoZoom: 1,
+      photoX: 50,
+      photoY: 50,
+      photoFit: "cover",
+    });
   };
 
   const handleResetDefault = () => {
@@ -80,6 +169,14 @@ export function CameraCutoutEditor({
     onChangeScreenUrl(DEFAULT_SITE_IMAGES.cameraScreenPhoto);
     onChangeBox({ ...DEFAULT_CAMERA_SCREEN_BOX });
   };
+
+  const adjustZoom = (delta: number) => {
+    const next = Number(clamp(photoZoom + delta, MIN_ZOOM, MAX_ZOOM).toFixed(2));
+    onChangeBox({ ...box, photoZoom: next });
+  };
+
+  const isPanning = Boolean(panStart);
+  const canPanPhoto = mode === "photo" && box.enabled && Boolean(screenImage);
 
   return (
     <div className="border border-neutral-200 bg-white p-6">
@@ -92,9 +189,9 @@ export function CameraCutoutEditor({
             Camera Frame &amp; Manual Screen Cutout
           </h3>
           <p className="mt-1 text-xs text-neutral-500">
-            Upload any camera photo, then{" "}
-            <strong className="font-semibold text-black">click and drag</strong> directly
-            on the camera below to cut out the exact screen area where the portrait goes.
+            Upload your camera and screen photos,{" "}
+            <strong className="font-semibold text-black">pan &amp; zoom</strong> the
+            photo inside the viewfinder, or switch modes to redraw the cutout area.
           </p>
         </div>
 
@@ -109,14 +206,49 @@ export function CameraCutoutEditor({
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Left: Interactive Drag-to-Cutout Stage */}
+        {/* Left: Interactive Stage */}
         <div className="flex flex-col items-center lg:col-span-6">
+          {/* Interaction Mode Toggle */}
+          <div className="mb-3 inline-flex w-full max-w-[380px] border border-neutral-300 bg-[#fafafa] p-0.5">
+            <button
+              type="button"
+              onClick={() => setMode("photo")}
+              className={`flex flex-1 items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition ${
+                mode === "photo"
+                  ? "bg-black text-white"
+                  : "text-neutral-600 hover:text-black"
+              }`}
+            >
+              <Move className="h-3 w-3" />
+              Crop / Pan Photo
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("cutout")}
+              className={`flex flex-1 items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition ${
+                mode === "cutout"
+                  ? "bg-black text-white"
+                  : "text-neutral-600 hover:text-black"
+              }`}
+            >
+              <Crop className="h-3 w-3" />
+              Draw Cutout Box
+            </button>
+          </div>
+
           <div
             ref={stageRef}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            className="relative w-full max-w-[380px] cursor-crosshair select-none overflow-hidden border border-neutral-200 bg-white"
+            onPointerCancel={handlePointerUp}
+            className={`relative w-full max-w-[380px] select-none overflow-hidden border border-neutral-200 bg-white ${
+              canPanPhoto
+                ? isPanning
+                  ? "cursor-grabbing"
+                  : "cursor-grab"
+                : "cursor-crosshair"
+            }`}
             style={{ touchAction: "none" }}
           >
             <img
@@ -141,7 +273,15 @@ export function CameraCutoutEditor({
                   <img
                     src={screenImage}
                     alt="Viewfinder screen preview"
-                    className="h-full w-full object-cover"
+                    draggable={false}
+                    className="h-full w-full select-none"
+                    style={{
+                      objectFit: photoFit,
+                      objectPosition: `${photoX}% ${photoY}%`,
+                      transform: `scale(${photoZoom})`,
+                      transformOrigin:
+                        photoZoom < 1 ? "50% 50%" : `${photoX}% ${photoY}%`,
+                    }}
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-[9px] font-semibold tracking-[0.14em] text-white/70 uppercase">
@@ -160,8 +300,17 @@ export function CameraCutoutEditor({
           </div>
 
           <p className="mt-2.5 flex items-center gap-1.5 text-[10px] text-neutral-500">
-            <Crosshair className="h-3 w-3 text-emerald-600" />
-            Click and drag on the camera image to redraw the cutout box at any time.
+            {canPanPhoto ? (
+              <>
+                <Move className="h-3 w-3 text-emerald-600" />
+                Drag to reposition photo · Scroll wheel to zoom in/out.
+              </>
+            ) : (
+              <>
+                <Crosshair className="h-3 w-3 text-emerald-600" />
+                Click and drag on the camera image to redraw the cutout box.
+              </>
+            )}
           </p>
         </div>
 
@@ -201,7 +350,7 @@ export function CameraCutoutEditor({
             </div>
           </div>
 
-          {/* Screen Image Upload */}
+          {/* Screen Image Upload + Crop & Zoom */}
           <div className="border border-neutral-200 bg-[#fafafa] p-4">
             <div className="flex items-center justify-between">
               <label className="block text-[10px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
@@ -244,6 +393,147 @@ export function CameraCutoutEditor({
                 />
               </label>
             </div>
+
+            {screenImage && (
+              <div className="mt-4 space-y-3 border-t border-neutral-200 pt-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[9.5px] font-semibold tracking-[0.14em] text-neutral-500 uppercase">
+                    Photo Crop &amp; Zoom
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex border border-neutral-300 bg-white p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onChangeBox({ ...box, photoFit: "cover" })}
+                        className={`px-2 py-0.5 text-[9px] font-semibold tracking-[0.1em] uppercase transition ${
+                          photoFit === "cover"
+                            ? "bg-black text-white"
+                            : "text-neutral-600 hover:text-black"
+                        }`}
+                      >
+                        Fill
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeBox({ ...box, photoFit: "contain" })}
+                        className={`px-2 py-0.5 text-[9px] font-semibold tracking-[0.1em] uppercase transition ${
+                          photoFit === "contain"
+                            ? "bg-black text-white"
+                            : "text-neutral-600 hover:text-black"
+                        }`}
+                      >
+                        Fit
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleResetCrop}
+                      className="text-[10px] font-medium text-neutral-500 underline hover:text-black"
+                    >
+                      Reset Crop
+                    </button>
+                  </div>
+                </div>
+
+                {/* Zoom Slider */}
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="text-[9px] font-medium tracking-[0.12em] text-neutral-500 uppercase">
+                      Zoom
+                    </label>
+                    <span className="font-mono text-[10px] font-semibold text-black">
+                      {Math.round(photoZoom * 100)}%
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => adjustZoom(-0.1)}
+                      disabled={photoZoom <= MIN_ZOOM}
+                      title="Zoom Out"
+                      className="inline-flex h-7 w-7 items-center justify-center border border-neutral-300 bg-white text-black transition hover:border-black disabled:opacity-40"
+                    >
+                      <ZoomOut className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      type="range"
+                      min={MIN_ZOOM}
+                      max={MAX_ZOOM}
+                      step={0.01}
+                      value={photoZoom}
+                      onChange={(e) =>
+                        onChangeBox({
+                          ...box,
+                          photoZoom: Number(e.target.value),
+                        })
+                      }
+                      className="h-1.5 flex-1 cursor-pointer accent-black"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => adjustZoom(0.1)}
+                      disabled={photoZoom >= MAX_ZOOM}
+                      title="Zoom In"
+                      className="inline-flex h-7 w-7 items-center justify-center border border-neutral-300 bg-white text-black transition hover:border-black disabled:opacity-40"
+                    >
+                      <ZoomIn className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Horizontal & Vertical Crop Position */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label className="text-[9px] font-medium tracking-[0.12em] text-neutral-500 uppercase">
+                        Horizontal (X)
+                      </label>
+                      <span className="font-mono text-[10px] text-neutral-600">
+                        {Math.round(photoX)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={0.5}
+                      value={photoX}
+                      onChange={(e) =>
+                        onChangeBox({
+                          ...box,
+                          photoX: Number(e.target.value),
+                        })
+                      }
+                      className="h-1.5 w-full cursor-pointer accent-black"
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label className="text-[9px] font-medium tracking-[0.12em] text-neutral-500 uppercase">
+                        Vertical (Y)
+                      </label>
+                      <span className="font-mono text-[10px] text-neutral-600">
+                        {Math.round(photoY)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={0.5}
+                      value={photoY}
+                      onChange={(e) =>
+                        onChangeBox({
+                          ...box,
+                          photoY: Number(e.target.value),
+                        })
+                      }
+                      className="h-1.5 w-full cursor-pointer accent-black"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Cutout Coordinates & Toggles */}

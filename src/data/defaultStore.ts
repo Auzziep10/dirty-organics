@@ -15,6 +15,10 @@ export const DEFAULT_CAMERA_SCREEN_BOX: CameraScreenBox = {
   height: 28.8,
   borderRadius: 0,
   showCrosshair: true,
+  photoZoom: 1,
+  photoX: 50,
+  photoY: 50,
+  photoFit: "cover",
 };
 
 export const DEFAULT_SITE_IMAGES: SiteImages = {
