@@ -243,6 +243,62 @@ export async function submitCastingApplication(input: {
   }
 }
 
+// Keep both JPEGs with the applicant in one Firestore write. No public storage
+// links or temporary blob URLs. Leave ample room for the rest of the document.
+export async function prepareCastingPhoto(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !image.naturalWidth || !image.naturalHeight) throw new Error("Unreadable image");
+    for (const size of [900, 720, 540, 360]) {
+      const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const jpeg = canvas.toDataURL("image/jpeg", 0.8);
+      if (jpeg.startsWith("data:image/jpeg;base64,") && jpeg.length <= 420_000) return jpeg;
+    }
+    throw new Error("Image too large");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+type CastingSubmission = Required<Pick<CastingApplicant,
+  "formVariant" | "consented" | "age" | "lovesLuxuryFashion" | "photoUrl" | "selfieUrl" |
+  "instagram" | "phone" | "email" | "city" | "citySlug"
+>>;
+
+export async function submitAlternateApplication(input: CastingSubmission) {
+  const phone = input.phone.trim();
+  const email = input.email.trim();
+  const instagram = normalizeInstagramHandle(input.instagram);
+  if (!input.consented || !input.city.trim() || !input.citySlug || !phone || !email ||
+      !isValidInstagramHandle(instagram) || typeof input.lovesLuxuryFashion !== "boolean" ||
+      !Number.isInteger(input.age) || input.age < 13 || input.age > 110 ||
+      !input.photoUrl || !input.selfieUrl) {
+    throw new Error("Incomplete casting application");
+  }
+  const payload: Omit<CastingApplicant, "id" | "source"> = {
+    ...input,
+    instagram,
+    phone,
+    email,
+    contact: [phone, email].join(" · "),
+    status: "new",
+    notes: "",
+    createdAt: new Date().toISOString(),
+  };
+  // Rejections must reach the form. A browser-only save never reaches casting staff.
+  return addDoc(collection(db, COLLECTIONS.casting), payload);
+}
+
 export function subscribeToCastingApplicants(
   onUpdate: (applicants: CastingApplicant[]) => void
 ): () => void {
