@@ -8,8 +8,9 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { COLLECTIONS, db } from "./firebase";
-import { CastingApplicant, CastingCity } from "../types/store";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { COLLECTIONS, db, storage } from "./firebase";
+import { CastingApplicant, CastingCity, CastingStatus } from "../types/store";
 
 const LOCAL_STORAGE_KEY = "do_casting_applicants_v1";
 const LOCAL_EVENT = "do-casting-local-updated";
@@ -80,30 +81,48 @@ function writeLocalApplicants(list: CastingApplicant[]) {
   }
 }
 
-// Keep both JPEGs with the applicant in one Firestore write. No public storage
-// links or temporary blob URLs. Leave ample room for the rest of the document.
-export async function prepareCastingPhoto(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
+/**
+ * Resizes and compresses an uploaded photo on an offscreen canvas so it uploads
+ * quickly over mobile connections and fits safely under Firestore size limits
+ * if Storage rules are not yet enabled.
+ */
+export async function compressCastingPhoto(
+  file: File,
+  maxDim = 900,
+  quality = 0.8
+): Promise<{ blob: Blob; dataUrl: string }> {
+  const objectUrl = URL.createObjectURL(file);
   try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not read selected image."));
+      el.src = objectUrl;
+    });
+
+    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+
     const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
-    if (!ctx || !image.naturalWidth || !image.naturalHeight) throw new Error("Unreadable image");
-    for (const size of [900, 720, 540, 360]) {
-      const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const jpeg = canvas.toDataURL("image/jpeg", 0.8);
-      if (jpeg.startsWith("data:image/jpeg;base64,") && jpeg.length <= 420_000) return jpeg;
-    }
-    throw new Error("Image too large");
+    if (!ctx) throw new Error("Canvas context unavailable.");
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", quality);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("Image compression failed."))),
+        "image/jpeg",
+        quality
+      );
+    });
+
+    return { blob, dataUrl };
   } finally {
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(objectUrl);
   }
 }
 
@@ -137,12 +156,126 @@ export function isValidInstagramHandle(raw: string): boolean {
   return true;
 }
 
+async function uploadCastingPhoto(
+  file: File | null,
+  fallbackUrl: string,
+  safeHandle: string,
+  suffix: string
+): Promise<string> {
+  if (!file) return fallbackUrl;
+
+  const { blob, dataUrl } = await compressCastingPhoto(file, 900, 0.8);
+  try {
+    const storageRef = ref(
+      storage,
+      `dirty-organics/casting/${Date.now()}-${safeHandle}-${suffix}.jpg`
+    );
+    await uploadBytes(storageRef, blob, { contentType: "image/jpeg" });
+    return await getDownloadURL(storageRef);
+  } catch {
+    // If Firebase Storage rules haven't been added yet for dirty-organics/casting,
+    // keep a compact compressed data URL so the photo still saves cleanly.
+    try {
+      const compact = await compressCastingPhoto(file, 600, 0.72);
+      return compact.dataUrl;
+    } catch {
+      return dataUrl;
+    }
+  }
+}
+
+export async function submitCastingApplication(input: {
+  age: number;
+  lovesLuxuryFashion: boolean;
+  photoFile: File | null;
+  photoPreviewUrl?: string;
+  selfieFile?: File | null;
+  selfiePreviewUrl?: string;
+  instagram: string;
+  phone: string;
+  email: string;
+  city?: string;
+  citySlug?: string;
+}): Promise<{ id: string; storageMode: "firebase" | "local" }> {
+  const createdAt = new Date().toISOString();
+  const normalizedInsta = normalizeInstagramHandle(input.instagram);
+  const trimmedPhone = input.phone.trim();
+  const trimmedEmail = input.email.trim();
+  const combinedContact = [trimmedPhone, trimmedEmail].filter(Boolean).join(" · ");
+  const safeHandle = normalizedInsta.replace(/[^a-zA-Z0-9_-]/g, "") || "applicant";
+  const resolvedCity = input.city?.trim() || DEFAULT_NASHVILLE_CITY.name;
+  const resolvedSlug = input.citySlug?.trim() || slugifyCityName(resolvedCity) || DEFAULT_NASHVILLE_CITY.slug;
+
+  const [photoUrl, selfieUrl] = await Promise.all([
+    uploadCastingPhoto(input.photoFile, input.photoPreviewUrl || "", safeHandle, "upload"),
+    uploadCastingPhoto(input.selfieFile ?? null, input.selfiePreviewUrl || "", safeHandle, "selfie"),
+  ]);
+
+  const payload = {
+    consented: true,
+    age: input.age,
+    lovesLuxuryFashion: input.lovesLuxuryFashion,
+    photoUrl,
+    ...(selfieUrl ? { selfieUrl } : {}),
+    instagram: normalizedInsta,
+    phone: trimmedPhone,
+    email: trimmedEmail,
+    contact: combinedContact,
+    city: resolvedCity,
+    citySlug: resolvedSlug,
+    status: "new" as CastingStatus,
+    notes: "",
+    createdAt,
+  };
+
+  try {
+    const docRef = await addDoc(collection(db, COLLECTIONS.casting), payload);
+    return { id: docRef.id, storageMode: "firebase" };
+  } catch {
+    // Graceful local fallback so localhost testing works even before Firestore rules are updated
+    const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const existing = readLocalApplicants();
+    writeLocalApplicants([
+      { id: localId, ...payload, source: "local" },
+      ...existing,
+    ]);
+    return { id: localId, storageMode: "local" };
+  }
+}
+
+// Keep both JPEGs with the applicant in one Firestore write. No public storage
+// links or temporary blob URLs. Leave ample room for the rest of the document.
+export async function prepareCastingPhoto(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !image.naturalWidth || !image.naturalHeight) throw new Error("Unreadable image");
+    for (const size of [900, 720, 540, 360]) {
+      const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const jpeg = canvas.toDataURL("image/jpeg", 0.8);
+      if (jpeg.startsWith("data:image/jpeg;base64,") && jpeg.length <= 420_000) return jpeg;
+    }
+    throw new Error("Image too large");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 type CastingSubmission = Required<Pick<CastingApplicant,
   "formVariant" | "consented" | "age" | "lovesLuxuryFashion" | "photoUrl" | "selfieUrl" |
   "instagram" | "phone" | "email" | "city" | "citySlug"
 >>;
 
-export async function submitCastingApplication(input: CastingSubmission) {
+export async function submitAlternateApplication(input: CastingSubmission) {
   const phone = input.phone.trim();
   const email = input.email.trim();
   const instagram = normalizeInstagramHandle(input.instagram);

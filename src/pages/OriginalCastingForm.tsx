@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, ChevronRight, Loader2, Upload } from "lucide-react";
-import type { CastingStep } from "./CastingCallPage";
+import type { CastingStep } from "./CastingAltPage";
 
 type City = { name: string; slug: string };
 type InputRef = React.RefObject<HTMLInputElement | null>;

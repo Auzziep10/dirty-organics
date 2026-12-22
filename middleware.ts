@@ -2,7 +2,7 @@
  * Vercel Edge Routing Middleware
  *
  * Runs before static filesystem serving so stealth casting domains
- * (e.g. dirtylottery.com) and /casting|/lottery paths receive dist/casting.html
+ * (e.g. dirtylottery.com) and /casting|/casting-alt|/lottery paths receive dist/casting.html
  * with the neutral "LUXURY BRAND CASTING CALL" <title> and OG meta tags
  * for link previews (iMessage, Instagram DMs, WhatsApp, etc.).
  */
@@ -32,6 +32,8 @@ export default function middleware(request: Request): Response {
 
   const isCastingPath =
     url.pathname === "/casting" ||
+    url.pathname === "/casting-alt" ||
+    url.pathname === "/casting-alt/" ||
     url.pathname === "/lottery" ||
     url.pathname.startsWith("/casting/") ||
     url.pathname.startsWith("/lottery/");

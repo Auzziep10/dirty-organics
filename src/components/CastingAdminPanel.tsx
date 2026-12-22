@@ -29,7 +29,7 @@ import {
 } from "../lib/castingService";
 
 function formLabel(applicant: CastingApplicant) {
-  if (applicant.formVariant === "original") return "A · Original";
+  if (applicant.formVariant === "original") return "Centered · /casting-alt";
   if (applicant.formVariant === "redesign") return "B · Redesign";
   return "";
 }
