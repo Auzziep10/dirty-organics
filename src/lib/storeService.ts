@@ -114,6 +114,10 @@ function mergeProduct(raw?: Partial<Product>): Product {
       ...DEFAULT_CAMERA_SCREEN_BOX,
       ...(raw.cameraScreenBox ?? {}),
     },
+    showHeroBlackBar:
+      typeof raw.showHeroBlackBar === "boolean"
+        ? raw.showHeroBlackBar
+        : DEFAULT_PRODUCT.showHeroBlackBar,
   };
 }
 

@@ -1317,6 +1317,44 @@ export function AdminDashboard() {
                     </div>
 
                     <div className="mt-auto space-y-2">
+                      {slot.key === "heroStudio" && (
+                        <div className="flex items-center justify-between border border-neutral-200 bg-neutral-50 px-2.5 py-2">
+                          <span className="text-[10px] font-semibold tracking-[0.12em] text-neutral-700 uppercase">
+                            Top Black Bar
+                          </span>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={product.showHeroBlackBar !== false}
+                            onClick={() =>
+                              updateProductDraft((p) => ({
+                                ...p,
+                                showHeroBlackBar: p.showHeroBlackBar === false,
+                              }))
+                            }
+                            className="inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-neutral-600 uppercase"
+                          >
+                            <span
+                              className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                                product.showHeroBlackBar !== false
+                                  ? "bg-black"
+                                  : "bg-neutral-300"
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                                  product.showHeroBlackBar !== false
+                                    ? "translate-x-3.5"
+                                    : "translate-x-0.5"
+                                }`}
+                              />
+                            </span>
+                            <span className="w-6 text-left">
+                              {product.showHeroBlackBar !== false ? "ON" : "OFF"}
+                            </span>
+                          </button>
+                        </div>
+                      )}
                       <input
                         type="text"
                         value={currentUrl}

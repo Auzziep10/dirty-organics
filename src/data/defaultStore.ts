@@ -213,6 +213,7 @@ export const DEFAULT_PRODUCT: Product = {
   siteImages: DEFAULT_SITE_IMAGES,
   siteCopy: DEFAULT_SITE_COPY,
   cameraScreenBox: DEFAULT_CAMERA_SCREEN_BOX,
+  showHeroBlackBar: true,
 };
 
 export const MINERAL_DYES: MineralDye[] = [

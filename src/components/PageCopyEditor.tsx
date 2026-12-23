@@ -1,4 +1,4 @@
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, ShoppingBag, User as UserIcon } from "lucide-react";
 import { DEFAULT_PRODUCT, DEFAULT_SITE_COPY } from "../data/defaultStore";
 import { Product, SiteCopy } from "../types/store";
 
@@ -99,17 +99,53 @@ export function PageCopyEditor({ product, onUpdateProduct }: PageCopyEditorProps
         id="copy-hero"
         className="overflow-hidden border border-neutral-200 bg-white shadow-xs"
       >
-        <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-2">
           <span className="text-[10px] font-bold tracking-[0.16em] text-neutral-500 uppercase">
             01 · HERO TOP BAR
           </span>
-          <button
-            type="button"
-            onClick={() => resetKeys(["brandWordmark"])}
-            className="inline-flex items-center gap-1 text-[10px] text-neutral-500 hover:text-black"
-          >
-            <RotateCcw className="h-3 w-3" /> Reset
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={product.showHeroBlackBar !== false}
+              onClick={() =>
+                onUpdateProduct((p) => ({
+                  ...p,
+                  showHeroBlackBar: p.showHeroBlackBar === false,
+                }))
+              }
+              className="inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-neutral-700 uppercase"
+            >
+              <span>Black Bar</span>
+              <span
+                className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                  product.showHeroBlackBar !== false ? "bg-black" : "bg-neutral-300"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                    product.showHeroBlackBar !== false
+                      ? "translate-x-3.5"
+                      : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+              <span className="w-6 text-left text-[9.5px] text-neutral-500">
+                {product.showHeroBlackBar !== false ? "ON" : "OFF"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                resetKeys(["brandWordmark"]);
+                onUpdateProduct((p) => ({ ...p, showHeroBlackBar: true }));
+              }}
+              className="inline-flex items-center gap-1 text-[10px] text-neutral-500 hover:text-black"
+            >
+              <RotateCcw className="h-3 w-3" /> Reset
+            </button>
+          </div>
         </div>
 
         <div className="relative h-40 w-full overflow-hidden bg-[#1b1a18]">
@@ -118,14 +154,31 @@ export function PageCopyEditor({ product, onUpdateProduct }: PageCopyEditorProps
             alt="Hero preview"
             className="h-full w-full object-cover object-top opacity-85"
           />
-          <div className="absolute inset-x-0 top-5 flex h-[24px] items-center bg-black/95 px-6">
+          <div
+            className={`absolute inset-x-0 top-5 flex h-[24px] items-center justify-between px-6 transition-colors ${
+              product.showHeroBlackBar !== false
+                ? "bg-black/95"
+                : "bg-transparent [text-shadow:0_1px_4px_rgba(0,0,0,0.65)]"
+            }`}
+          >
             <input
               type="text"
               value={c.brandWordmark}
               onChange={(e) => setCopy("brandWordmark", e.target.value)}
               aria-label="Top bar wordmark"
-              className="font-display max-w-md border border-dashed border-white/30 bg-transparent px-1 text-[22px] leading-none font-normal tracking-[0.04em] text-white uppercase outline-none focus:border-white focus:bg-white/10"
+              placeholder="WORDMARK (OPTIONAL)"
+              className="font-display max-w-md border border-dashed border-white/30 bg-transparent px-1 text-[22px] leading-none font-normal tracking-[0.04em] text-white uppercase placeholder:text-[11px] placeholder:tracking-[0.14em] placeholder:text-white/45 outline-none focus:border-white focus:bg-white/10"
             />
+            <div className="pointer-events-none flex items-center gap-4 text-[9.5px] font-medium tracking-[0.16em] text-white/85 uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+              <span className="flex items-center gap-1.5">
+                <UserIcon className="h-3.5 w-3.5 stroke-[1.6]" />
+                PROFILE
+              </span>
+              <span className="flex items-center gap-1.5">
+                <ShoppingBag className="h-3.5 w-3.5 stroke-[1.6]" />
+                (1)
+              </span>
+            </div>
           </div>
         </div>
       </section>

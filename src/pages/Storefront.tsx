@@ -131,7 +131,13 @@ export function Storefront() {
           )}
 
           {/* Signature floating black horizontal band matching exact cap-height of DIRTY ORGANICS */}
-          <nav className="absolute inset-x-0 top-[5.2%] z-20 flex h-[15.5px] items-center justify-between overflow-visible bg-black/95 px-6 sm:h-[19.5px] md:h-[22.5px] md:px-11">
+          <nav
+            className={`absolute inset-x-0 top-[5.2%] z-20 flex h-[15.5px] items-center justify-between overflow-visible px-6 transition-colors duration-200 sm:h-[19.5px] md:h-[22.5px] md:px-11 ${
+              product.showHeroBlackBar !== false
+                ? "bg-black/95"
+                : "bg-transparent [text-shadow:0_1px_4px_rgba(0,0,0,0.65)]"
+            }`}
+          >
             <a
               href="#top"
               className="font-display translate-y-[0.5px] text-[22px] leading-none font-normal tracking-[0.04em] text-white uppercase sm:text-[28px] md:text-[32px]"
@@ -139,7 +145,13 @@ export function Storefront() {
               {product.siteCopy.brandWordmark}
             </a>
 
-            <div className="flex items-center gap-4">
+            <div
+              className={`flex items-center gap-4 ${
+                product.showHeroBlackBar === false
+                  ? "drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]"
+                  : ""
+              }`}
+            >
               {user ? (
                 <Link
                   to="/account"

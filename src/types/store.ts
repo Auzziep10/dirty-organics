@@ -128,6 +128,7 @@ export interface Product {
   siteImages: SiteImages;
   siteCopy: SiteCopy;
   cameraScreenBox: CameraScreenBox;
+  showHeroBlackBar: boolean;
   updatedAt?: string;
 }
 
