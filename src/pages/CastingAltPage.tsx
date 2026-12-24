@@ -14,8 +14,8 @@ import {
   Mail,
   Phone,
   Upload,
-  X,
 } from "lucide-react";
+import { CastingConsentContent } from "../components/CastingConsentContent";
 import {
   DEFAULT_NASHVILLE_CITY,
   extractInstagramUsername,
@@ -727,118 +727,18 @@ function CastingSession({ variant }: { variant: Variant }) {
       ref={consentDialog}
       aria-labelledby="casting-consent-title"
       className={original
-        ? "m-auto w-full max-w-[488px] bg-transparent px-5 backdrop:bg-black/50 backdrop:backdrop-blur-sm [&_h2]:text-[10px] [&_p.font-semibold]:text-[10px] [&_button]:text-[9px] [&_button.h-12]:h-8 [&_.space-y-4]:text-[11px] [&>div]:rounded-none"
+        ? "m-auto w-full max-w-[488px] bg-transparent px-5 backdrop:bg-black/50 backdrop:backdrop-blur-sm"
         : "m-auto w-full max-w-md bg-transparent px-3 backdrop:bg-black/50 backdrop:backdrop-blur-sm"}
       onClick={() => consentDialog.current?.close()}
     >
-      <div
-        className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-[#F5F5F5] text-left text-[#1A1A1A] shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-black/10 px-6 py-4">
-          <h2
-            id="casting-consent-title"
-            className="text-xs font-medium tracking-[0.26em] text-black uppercase"
-          >
-            CASTING CALL CONSENT &amp; RELEASE
-          </h2>
-          <button
-            type="button"
-            onClick={() => consentDialog.current?.close()}
-            aria-label="Close consent form"
-            className="cursor-pointer p-1 text-neutral-500 transition hover:text-black"
-          >
-            <X className="h-4 w-4" strokeWidth={1.6} />
-          </button>
-        </div>
-
-        <div className="space-y-4 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-neutral-700">
-          <p>
-            By submitting an application to this private luxury fashion casting call
-            (&ldquo;Casting&rdquo;), you voluntarily agree to the following terms:
-          </p>
-
-          <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-              1. Voluntary Submission &amp; Eligibility
-            </p>
-            <p className="mt-1">
-              You confirm that all information you provide—including your age, uploaded
-              photograph, live selfie, Instagram handle, phone number, and email address—is
-              accurate and belongs to you. If you are under 18 years of age, you confirm you have
-              the permission of a parent or legal guardian to apply.
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-              2. Use of Photos &amp; Casting Materials
-            </p>
-            <p className="mt-1">
-              You grant the casting directors, creative team, and production partners permission
-              to store, review, and internally share your submitted photographs, selfie, and
-              public social media profile strictly for casting evaluation, talent selection, and
-              production planning. Any commercial campaign photography, video, or public usage if
-              you are selected will be governed by a separate talent release agreement prior to
-              filming or shooting.
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-              3. No Guarantee of Selection
-            </p>
-            <p className="mt-1">
-              Submitting an application does not guarantee selection, callback, booking, or
-              compensation. All casting decisions are made at the sole discretion of the
-              production team.
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-              4. Confidentiality
-            </p>
-            <p className="mt-1">
-              You agree to treat any non-public campaign details, shoot dates, locations, or brand
-              information shared with you during the casting or callback process as strictly
-              confidential.
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-black uppercase">
-              5. Contact &amp; Data Privacy
-            </p>
-            <p className="mt-1">
-              You consent to being contacted by the casting team via phone, SMS, email, or
-              Instagram regarding your application, callbacks, or scheduling. Your personal
-              details will not be sold to third parties, and you may request removal of your
-              submission at any time.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 border-t border-black/10 px-6 py-4">
-          <button
-            type="button"
-            onClick={() => consentDialog.current?.close()}
-            className="cursor-pointer text-xs font-medium tracking-[0.22em] text-neutral-500 uppercase transition hover:text-black"
-          >
-            CLOSE
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setConsentChecked(true);
-              consentDialog.current?.close();
-            }}
-            className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-black px-6 text-xs font-medium tracking-[0.22em] text-white uppercase transition hover:bg-neutral-800 active:scale-[0.98]"
-          >
-            I AGREE
-          </button>
-        </div>
-      </div>
+      <CastingConsentContent
+        compact={original}
+        onClose={() => consentDialog.current?.close()}
+        onAgree={() => {
+          setConsentChecked(true);
+          consentDialog.current?.close();
+        }}
+      />
     </dialog>
   );
 
